@@ -1,0 +1,276 @@
+from django import forms
+from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.forms import SetPasswordForm
+from django.core.exceptions import ValidationError
+from django.db.models import Q
+
+from accounts.models import Department
+
+User = get_user_model()
+
+
+class RegisterForm(forms.ModelForm):
+    password1 = forms.CharField(
+        label="Mật khẩu",
+        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Tối thiểu 8 ký tự"}),
+        min_length=8,
+    )
+    password2 = forms.CharField(
+        label="Xác nhận mật khẩu",
+        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Nhập lại mật khẩu"}),
+    )
+
+    class Meta:
+        model = User
+        fields = ["first_name", "email", "username"]
+        widgets = {
+            "first_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Họ và tên"}),
+            "email": forms.EmailInput(attrs={"class": "form-control", "placeholder": "you@company.com"}),
+            "username": forms.TextInput(attrs={"class": "form-control", "placeholder": "tên đăng nhập"}),
+        }
+        labels = {
+            "first_name": "Họ tên",
+            "email": "Email",
+            "username": "Username",
+        }
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.all_objects.filter(email__iexact=email).exists():
+            raise ValidationError("Email đã được sử dụng.")
+        return email
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if User.all_objects.filter(username__iexact=username).exists():
+            raise ValidationError("Username đã tồn tại.")
+        return username
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("password1") != cleaned.get("password2"):
+            self.add_error("password2", "Mật khẩu xác nhận không khớp.")
+        return cleaned
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.email = self.cleaned_data["email"].lower()
+        user.set_password(self.cleaned_data["password1"])
+        user.role = User.Role.MEMBER
+        if commit:
+            user.save()
+        return user
+
+
+class LoginForm(forms.Form):
+    username = forms.CharField(
+        label="Username hoặc Email",
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "username hoặc email", "autofocus": True}),
+    )
+    password = forms.CharField(
+        label="Mật khẩu",
+        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Mật khẩu", "id": "loginPassword"}),
+    )
+    remember_me = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Ghi nhớ đăng nhập",
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+    def __init__(self, request=None, *args, **kwargs):
+        self.request = request
+        self.user = None
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned = super().clean()
+        username = cleaned.get("username")
+        password = cleaned.get("password")
+        if username and password:
+            user = authenticate(self.request, username=username, password=password)
+            if user is None:
+                raise ValidationError("Thông tin đăng nhập không đúng hoặc tài khoản đã bị khóa.")
+            self.user = user
+        return cleaned
+
+    def get_user(self):
+        return self.user
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "phone", "job_title", "bio", "address", "avatar"]
+        widgets = {
+            "first_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Tên"}),
+            "last_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Họ"}),
+            "phone": forms.TextInput(attrs={"class": "form-control", "placeholder": "Số điện thoại"}),
+            "job_title": forms.TextInput(attrs={"class": "form-control", "placeholder": "Chức vụ"}),
+            "bio": forms.Textarea(attrs={"class": "form-control", "rows": 4, "placeholder": "Giới thiệu ngắn"}),
+            "address": forms.TextInput(attrs={"class": "form-control", "placeholder": "Địa chỉ"}),
+            "avatar": forms.ClearableFileInput(attrs={"class": "form-control"}),
+        }
+
+
+class PreferenceForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["language", "email_notification", "browser_notification"]
+        widgets = {
+            "language": forms.Select(
+                attrs={"class": "form-select"},
+                choices=[("vi", "Tiếng Việt"), ("en", "English")],
+            ),
+            "email_notification": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "browser_notification": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+
+class PasswordChangeFormCustom(forms.Form):
+    old_password = forms.CharField(
+        label="Mật khẩu hiện tại",
+        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+    )
+    new_password1 = forms.CharField(
+        label="Mật khẩu mới",
+        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+        min_length=8,
+    )
+    new_password2 = forms.CharField(
+        label="Xác nhận mật khẩu mới",
+        widget=forms.PasswordInput(attrs={"class": "form-control"}),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_old_password(self):
+        password = self.cleaned_data["old_password"]
+        if not self.user.check_password(password):
+            raise ValidationError("Mật khẩu hiện tại không đúng.")
+        return password
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("new_password1") != cleaned.get("new_password2"):
+            self.add_error("new_password2", "Mật khẩu xác nhận không khớp.")
+        return cleaned
+
+    def save(self):
+        self.user.set_password(self.cleaned_data["new_password1"])
+        self.user.save(update_fields=["password"])
+        return self.user
+
+
+class PasswordResetRequestForm(forms.Form):
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={"class": "form-control", "placeholder": "Email đã đăng ký"})
+    )
+
+
+class PasswordResetConfirmForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].widget.attrs.update({"class": "form-control"})
+        self.fields["new_password2"].widget.attrs.update({"class": "form-control"})
+
+
+class AdminUserForm(forms.ModelForm):
+    password = forms.CharField(
+        required=False,
+        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Để trống nếu không đổi"}),
+        min_length=8,
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "role",
+            "department",
+            "job_title",
+            "phone",
+            "is_active",
+        ]
+        widgets = {
+            "username": forms.TextInput(attrs={"class": "form-control"}),
+            "email": forms.EmailInput(attrs={"class": "form-control"}),
+            "first_name": forms.TextInput(attrs={"class": "form-control"}),
+            "last_name": forms.TextInput(attrs={"class": "form-control"}),
+            "role": forms.Select(attrs={"class": "form-select"}),
+            "department": forms.Select(attrs={"class": "form-select"}),
+            "job_title": forms.TextInput(attrs={"class": "form-control"}),
+            "phone": forms.TextInput(attrs={"class": "form-control"}),
+            "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["department"].queryset = Department.objects.filter(
+            Q(is_active=True) | Q(pk=self.instance.department_id)
+        )
+        self.fields["department"].empty_label = "Chưa phân phòng"
+
+    def clean_department(self):
+        department = self.cleaned_data["department"]
+        user = self.instance
+        if not user.pk or user.department_id == getattr(department, "pk", None):
+            return department
+        if Department.objects.filter(manager=user).exists():
+            raise ValidationError("Hãy bàn giao vai trò trưởng phòng trước khi chuyển phòng.")
+        from tasks.models import Task
+
+        if Task.objects.open_tasks().filter(
+            assignments__user=user, project__department__isnull=False,
+        ).exclude(project__department=department).exists():
+            raise ValidationError("Hãy bàn giao các công việc còn mở ở phòng cũ trước khi chuyển phòng.")
+        return department
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        qs = User.all_objects.filter(email__iexact=email)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise ValidationError("Email đã được sử dụng.")
+        return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        password = self.cleaned_data.get("password")
+        if password:
+            user.set_password(password)
+        if user.role == User.Role.ADMIN:
+            user.is_staff = True
+        if commit:
+            user.save()
+        return user
+
+
+class DepartmentForm(forms.ModelForm):
+    class Meta:
+        model = Department
+        fields = ["code", "name", "manager", "description", "is_active"]
+        widgets = {
+            "code": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ví dụ KT"}),
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "manager": forms.Select(attrs={"class": "form-select"}),
+            "description": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+            "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, label_suffix="", **kwargs)
+        self.fields["manager"].queryset = (
+            User.objects.filter(department=self.instance, is_active=True) if self.instance.pk else User.objects.none()
+        )
+        self.fields["manager"].empty_label = "Chưa bổ nhiệm"
+        self.fields["manager"].label_from_instance = lambda user: f"{user.get_display_name()} (@{user.username})"
+
+    def clean_code(self):
+        return self.cleaned_data["code"].upper()
