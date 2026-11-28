@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load ui_tags %}
+{% block title %}Báo cáo{% endblock %}
+{% block content %}
+{% if project %}{% include "components/project_header.html" %}{% endif %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% if report_role == "admin" %}Báo cáo toàn hệ thống{% elif team %}Báo cáo quản lý dự án{% else %}Báo cáo công việc của tôi{% endif %}</h1>
+    <p class="page-sub mb-0">{% if report_role == "admin" %}{{ project_count }} dự án trong phạm vi lọc{% if archived_count %} · {{ archived_count }} đã lưu trữ{% endif %}{% elif team %}{{ project_count }} dự án do bạn quản lý{% else %}Tiến độ và thời hạn các công việc được giao cho bạn{% endif %}</p>
+  </div>
+  {% if can_personalize and not project %}
+    {% if personal %}<a class="btn btn-light" href="{% url 'reports:home' %}">Báo cáo quản lý</a>
+    {% else %}<a class="btn btn-light" href="{% url 'reports:home' %}?scope=mine">Báo cáo của tôi</a>{% endif %}
+  {% endif %}
+</div>
+
+<form method="get" class="tf-card mb-3">
+  <div class="tf-card-body d-flex align-items-end flex-wrap gap-3">
+    <input type="hidden" name="focus" value="{{ focus }}">
+    {% if personal %}<input type="hidden" name="scope" value="mine">{% endif %}
+    {% if not project %}
+      <div><label for="{{ form.project.id_for_label }}" class="form-label">Dự án</label>{{ form.project }}{{ form.project.errors }}</div>
+      <div>{{ form.lifecycle.label_tag }}{{ form.lifecycle }}{{ form.lifecycle.errors }}</div>
+    {% endif %}
+    <div>{{ form.date_from.label_tag }}{{ form.date_from }}{{ form.date_from.errors }}</div>
+    <div>{{ form.date_to.label_tag }}{{ form.date_to }}{{ form.date_to.errors }}</div>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Áp dụng</button>
+  </div>
+</form>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='all' page=None %}"><div class="tf-card-body"><span class="text-muted small">Tổng công việc</span><div class="h3 mb-0">{{ summary.total }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='overdue' page=None %}"><div class="tf-card-body"><span class="text-danger small">Quá hạn</span><div class="h3 mb-0 text-danger">{{ summary.overdue }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='due_soon' page=None %}"><div class="tf-card-body"><span class="text-muted small">Hạn trong 3 ngày</span><div class="h3 mb-0">{{ summary.due_soon }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='review' page=None %}"><div class="tf-card-body"><span class="text-muted small">Chờ duyệt</span><div class="h3 mb-0">{{ summary.review }}</div></div></a></div>
+  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='completed' page=None %}"><div class="tf-card-body"><span class="text-muted small">Đã duyệt</span><div class="h3 mb-0">{{ summary.completed }} <small class="fs-6 text-muted">({{ summary.rate }}%)</small></div></div></a></div>
+  {% if team %}<div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='unassigned' page=None %}"><div class="tf-card-body"><span class="text-muted small">Chưa giao</span><div class="h3 mb-0">{{ summary.unassigned }}</div></div></a></div>{% endif %}
+</div>
+
+<section class="tf-card mb-3">
+  <div class="tf-card-head flex-wrap gap-2">
+    <h2 class="section-title"><i class="bi bi-list-check"></i>Danh sách công việc</h2>
+    <div class="d-flex gap-1">
+      <a class="btn btn-sm btn-light" href="{% querystring export='excel' %}">Excel</a>
+      <a class="btn btn-sm btn-light" href="{% querystring export='csv' %}">CSV</a>
+      <a class="btn btn-sm btn-light" href="{% querystring export='pdf' %}">PDF</a>
+    </div>
+  </div>
+  <div class="tf-card-body">
+    <nav aria-label="Lọc danh sách công việc" class="d-flex flex-wrap gap-2 mb-3">
+      {% for value, label in focus_options %}<a class="btn btn-sm {% if value == focus %}btn-primary{% else %}btn-light{% endif %}" {% if value == focus %}aria-current="true"{% endif %} href="{% querystring focus=value page=None export=None %}">{{ label }}</a>{% endfor %}
+    </nav>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Công việc</th>{% if not project %}<th>Dự án</th>{% endif %}<th>Trạng thái</th><th>Ưu tiên</th>{% if team %}<th>Người phụ trách</th>{% endif %}<th>Hạn</th></tr></thead>
+        <tbody>
+          {% for task in page %}
+          <tr>
+            <td><a href="{{ task.get_absolute_url }}">{{ task.title }}</a><div class="text-muted small">{{ task.code }}{% if task.task_type %} · {{ task.task_type.name }}{% endif %}</div></td>
+            {% if not project %}<td><a href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a></td>{% endif %}
+            <td><span class="{{ task.status.stage|badge_class }}">{{ task.status.name }}</span></td>
+            <td><span class="{{ task.priority.slug|badge_class }}">{{ task.priority.name }}</span></td>
+            {% if team %}<td>{% for person in task.assignees.all %}{{ person.get_display_name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">Chưa giao</span>{% endfor %}</td>{% endif %}
+            <td class="{% if task.is_overdue %}text-danger fw-semibold{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-muted py-3">Không có công việc trong phạm vi đã chọn.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/pagination.html" %}
+  </div>
+</section>
+
+{% if team %}
+<div class="row g-3 mb-3">
+  {% if not project %}
+  <section class="col-xl-6">
+    <div class="tf-card">
+      <div class="tf-card-head"><h2 class="section-title">Tiến độ theo dự án</h2><a class="btn btn-light btn-sm" href="{% querystring export='project-excel' %}">Excel</a></div>
+      <div class="table-responsive p-3">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Dự án</th><th>Đã duyệt</th><th>Chờ duyệt</th><th>Quá hạn</th></tr></thead>
+          <tbody>{% for row in project_rows %}<tr>
+            <td><a href="{% url 'projects:reports' row.project.pk %}">{{ row.project.name }}</a>{% if row.project.archived_at %} <span class="badge-muted">Đã lưu trữ</span>{% endif %}</td>
+            <td>{{ row.completed }}/{{ row.total }} · {{ row.rate }}%</td><td>{{ row.review }}</td>
+            <td>{% if row.overdue %}<a class="text-danger" href="{% querystring project=row.project.pk focus='overdue' page=None %}">{{ row.overdue }}</a>{% else %}0{% endif %}</td>
+          </tr>{% empty %}<tr><td colspan="4" class="text-muted">Chưa có dự án.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+  <section class="{% if project %}col-12{% else %}col-xl-6{% endif %}">
+    <div class="tf-card">
+      <div class="tf-card-head"><h2 class="section-title">Tải công việc theo thành viên</h2><a class="btn btn-light btn-sm" href="{% querystring export='member-excel' %}">Excel</a></div>
+      <div class="table-responsive p-3">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Thành viên</th><th>Việc đang mở</th><th>Quá hạn</th><th>Giờ ước tính còn mở</th><th>Đã duyệt</th></tr></thead>
+          <tbody>{% for row in member_rows %}<tr><td>{{ row.user.get_display_name }}</td><td>{{ row.active }}</td><td>{{ row.overdue }}</td><td>{{ row.estimated_hours }}</td><td>{{ row.completed }}/{{ row.total }}</td></tr>
+          {% empty %}<tr><td colspan="5" class="text-muted">Chưa có công việc được giao.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+{% endif %}
+<div class="row g-3">
+  <section class="col-lg-4"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo giai đoạn</h2>{% for label, count in stage_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endfor %}</div></div></section>
+  <section class="col-lg-4"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo mức ưu tiên</h2>{% for label, count in priority_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% empty %}<p class="small text-muted mb-0">Chưa có dữ liệu.</p>{% endfor %}</div></div></section>
+  <section class="col-lg-4"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo loại công việc</h2>{% for label, count in type_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% empty %}<p class="small text-muted mb-0">Chưa có dữ liệu.</p>{% endfor %}</div></div></section>
+</div>
+{% endblock %}
