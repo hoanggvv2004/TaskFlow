@@ -1,0 +1,205 @@
+from datetime import date, timedelta
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import TestCase
+from django.urls import reverse
+
+from accounts.models import Department, User
+from core.models import Priority, Status
+from projects.models import Project, ProjectMember
+from projects.services import add_project_member, create_project
+from tasks.services import assign_users, create_task
+
+
+def seed_lookups():
+    status, _ = Status.objects.get_or_create(scope="PROJECT", slug="active", defaults={"name": "Active", "sort_order": 1})
+    priority, _ = Priority.objects.get_or_create(scope="PROJECT", slug="medium", defaults={"name": "Medium", "sort_order": 2})
+    return status, priority
+
+
+class ProjectPermissionTests(TestCase):
+    def setUp(self):
+        self.status, self.priority = seed_lookups()
+        self.admin = User.objects.create_user("admin", "admin@test.local", "Admin@123", role=User.Role.ADMIN, first_name="Admin")
+        self.manager = User.objects.create_user(
+            "manager", "manager@test.local", "Manager@123", role=User.Role.PROJECT_MANAGER, first_name="Lan"
+        )
+        self.member = User.objects.create_user("member", "member@test.local", "Member@123", role=User.Role.MEMBER, first_name="Bao")
+        self.outsider = User.objects.create_user("other", "other@test.local", "Member@123", role=User.Role.MEMBER, first_name="Other")
+        self.project = create_project(
+            self.manager,
+            {
+                "name": "Website E-Commerce Platform",
+                "description": "Demo",
+                "category": "Web",
+                "start_date": date.today(),
+                "end_date": date.today() + timedelta(days=30),
+                "status": self.status,
+                "priority": self.priority,
+            },
+        )
+        add_project_member(self.project, self.member, ProjectMember.Role.MEMBER, self.manager)
+
+    def test_manager_can_create_project(self):
+        self.assertTrue(Project.objects.filter(name="Website E-Commerce Platform").exists())
+        self.assertTrue(self.project.code.startswith("PRJ-"))
+
+    def test_member_cannot_create_project(self):
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("projects:create"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_add_project_member_unique(self):
+        with self.assertRaises(ValueError):
+            add_project_member(self.project, self.member, ProjectMember.Role.MEMBER, self.manager)
+
+    def test_outsider_cannot_view_project(self):
+        self.client.force_login(self.outsider)
+        response = self.client.get(self.project.get_absolute_url())
+        self.assertEqual(response.status_code, 403)
+
+    def test_cannot_end_before_start(self):
+        self.client.force_login(self.manager)
+        response = self.client.post(
+            reverse("projects:create"),
+            {
+                "name": "Bad Date",
+                "description": "x",
+                "category": "Web",
+                "start_date": date.today() + timedelta(days=10),
+                "end_date": date.today(),
+                "status": self.status.id,
+                "priority": self.priority.id,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Project.objects.filter(name="Bad Date").exists())
+
+    def test_project_with_archived_task_cannot_be_deleted(self):
+        self.client.force_login(self.manager)
+        priority, _ = Priority.objects.get_or_create(scope="TASK", slug="medium", defaults={"name": "Medium"})
+        task = create_task(self.manager, self.project, {"title": "Việc đã phát sinh", "priority": priority})
+        task.delete()
+        response = self.client.post(reverse("projects:delete", args=[self.project.pk]), {"code": self.project.code})
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Project.objects.filter(pk=self.project.pk).exists())
+
+    def test_archive_makes_project_read_only_until_restored(self):
+        priority, _ = Priority.objects.get_or_create(scope="TASK", slug="medium", defaults={"name": "Medium"})
+        task = create_task(self.manager, self.project, {"title": "Việc đang làm", "priority": priority})
+        self.client.force_login(self.manager)
+        self.client.post(reverse("projects:archive", args=[self.project.pk]))
+        self.project.refresh_from_db()
+        self.assertIsNotNone(self.project.archived_at)
+        self.assertContains(self.client.get(task.get_absolute_url()), "Dự án lưu trữ")
+        self.assertNotContains(self.client.get(reverse("projects:list")), self.project.name)
+        self.assertContains(self.client.get(reverse("projects:list"), {"lifecycle": "archived"}), self.project.name)
+        self.assertEqual(self.client.get(reverse("tasks:edit", args=[task.pk])).status_code, 403)
+        self.assertEqual(self.client.post(reverse("tasks:ajax_checklist_add", args=[task.pk]), {"title": "Bị chặn"}).status_code, 403)
+        self.client.post(reverse("projects:restore", args=[self.project.pk]))
+        self.project.refresh_from_db()
+        self.assertIsNone(self.project.archived_at)
+        self.assertEqual(self.client.get(reverse("tasks:edit", args=[task.pk])).status_code, 200)
+
+    def test_empty_project_delete_requires_owner_and_matching_code(self):
+        url = reverse("projects:delete", args=[self.project.pk])
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.post(url, {"code": self.project.code}).status_code, 403)
+        self.client.force_login(self.manager)
+        self.client.post(url, {"code": "wrong"})
+        self.assertTrue(Project.objects.filter(pk=self.project.pk).exists())
+        self.client.post(url, {"code": self.project.code})
+        self.assertFalse(Project.objects.filter(pk=self.project.pk).exists())
+
+
+class DepartmentFlowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.tech = Department.objects.create(code="KT", name="Kỹ thuật")
+        cls.marketing = Department.objects.create(code="MKT", name="Marketing")
+        cls.head = User.objects.create_user("head", "head@test.local", department=cls.tech)
+        cls.staff = User.objects.create_user(
+            "staff", "staff@test.local", department=cls.tech, role=User.Role.PROJECT_MANAGER,
+        )
+        cls.outsider = User.objects.create_user("outside", "outside@test.local", department=cls.marketing)
+        cls.admin = User.objects.create_user("root-admin", "root-admin@test.local", role=User.Role.ADMIN)
+        cls.tech.manager = cls.head
+        cls.tech.save(update_fields=["manager"])
+        status, priority = seed_lookups()
+        cls.data = {
+            "name": "Cổng dịch vụ", "department": cls.tech, "start_date": date.today(),
+            "end_date": date.today() + timedelta(days=10), "status": status, "priority": priority,
+        }
+        cls.project = create_project(cls.head, cls.data)
+        add_project_member(cls.project, cls.staff, ProjectMember.Role.MEMBER, cls.head)
+        cls.task_priority, _ = Priority.objects.get_or_create(scope="TASK", slug="medium", defaults={"name": "Medium"})
+
+    def test_admin_can_manage_department_and_only_select_its_staff(self):
+        url = reverse("accounts:department_edit", args=[self.tech.pk])
+        self.client.force_login(self.head)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("accounts:departments")), self.tech.name)
+        fields = {"code": self.tech.code, "name": self.tech.name, "is_active": "on"}
+        self.assertEqual(self.client.post(url, {**fields, "manager": self.outsider.pk}).status_code, 200)
+        self.assertEqual(self.client.post(url, {**fields, "manager": self.staff.pk}).status_code, 302)
+        self.tech.refresh_from_db()
+        self.assertEqual(self.tech.manager, self.staff)
+
+    def test_only_department_head_can_open_project_for_their_team(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse("projects:create")).status_code, 403)
+        self.client.force_login(self.head)
+        self.assertContains(self.client.get(reverse("projects:create")), self.tech.name)
+        self.assertNotContains(self.client.get(reverse("projects:create")), self.marketing.name)
+        with self.assertRaises(ValidationError):
+            create_project(self.head, {**self.data, "department": self.marketing})
+        restored = create_project(self.admin, {**self.data, "name": "Dự án truyền thông", "department": self.marketing})
+        self.assertEqual(restored.department, self.marketing)
+
+    def test_member_and_task_assignment_rules_block_other_department(self):
+        with self.assertRaises(ValueError):
+            add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.head)
+        ProjectMember.objects.create(project=self.project, user=self.outsider, role=ProjectMember.Role.MEMBER)
+        task = create_task(self.head, self.project, {"title": "Kiểm tra", "priority": self.task_priority})
+        with self.assertRaises(ValidationError):
+            assign_users(task, [self.outsider.pk], self.head)
+        self.client.force_login(self.head)
+        response = self.client.get(reverse("tasks:create"), {"project": self.project.pk})
+        self.assertIn(self.staff.pk, list(response.context["form"].fields["assignees"].queryset.values_list("user_id", flat=True)))
+        self.assertNotIn(self.outsider.pk, list(response.context["form"].fields["assignees"].queryset.values_list("user_id", flat=True)))
+
+    def test_user_edit_assigns_department(self):
+        self.client.force_login(self.admin)
+        data = {"username": self.outsider.username, "email": self.outsider.email,
+                "role": self.outsider.role, "department": self.tech.pk, "is_active": "on"}
+        response = self.client.post(reverse("accounts:admin_user_edit", args=[self.outsider.pk]), data)
+        self.assertEqual(response.status_code, 302)
+        self.outsider.refresh_from_db()
+        self.assertEqual(self.outsider.department, self.tech)
+
+    def test_manager_sees_department_after_admin_appointment(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("accounts:department_edit", args=[self.tech.pk]), {
+            "code": self.tech.code, "name": self.tech.name, "is_active": "on", "manager": self.staff.pk,
+        })
+        self.client.force_login(self.staff)
+        dashboard = self.client.get(reverse("dashboard:home"))
+        self.assertContains(dashboard, "Phòng ban phụ trách")
+        self.assertContains(dashboard, self.tech.name)
+        response = self.client.get(reverse("accounts:own_department"), {"department": self.marketing.pk})
+        self.assertContains(response, "Bạn là trưởng phòng")
+        self.assertContains(response, self.project.name)
+        self.assertNotContains(response, f"@{self.outsider.username}")
+        self.assertNotContains(response, self.marketing.name)
+
+    def test_manager_with_or_without_department_sees_correct_state(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse("dashboard:home"))
+        self.assertContains(response, "Phòng công tác")
+        self.assertNotContains(response, "Phòng ban phụ trách")
+        manager = User.objects.create_user("unassigned", "unassigned@test.local", role=User.Role.PROJECT_MANAGER)
+        self.client.force_login(manager)
+        self.assertContains(self.client.get(reverse("accounts:own_department")), "Chưa được gán phòng ban")
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(reverse("accounts:own_department")).status_code, 403)
