@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Nhập công việc · {{ project.name }}{% endblock %}
+{% block content %}
+{% include "components/project_header.html" %}
+<div class="row g-3 align-items-start">
+  <div class="col-lg-7">
+    <form method="post" enctype="multipart/form-data" class="tf-card">
+      {% csrf_token %}
+      <div class="tf-card-body">
+        <h2 class="h5">Nhập công việc từ Excel</h2>
+        <p class="text-muted">Mỗi tệp tối đa 500 công việc và 5 MB. Tất cả các dòng phải hợp lệ thì hệ thống mới tạo công việc.</p>
+        {% if errors %}
+          <div class="alert alert-danger" role="alert">
+            <p class="mb-2">Tệp có {{ error_count }} lỗi.</p>
+            <ul class="mb-0">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+            {% if error_count > 40 %}<p class="mb-0 mt-2">Đang hiển thị 40 lỗi đầu tiên.</p>{% endif %}
+          </div>
+        {% endif %}
+        <div class="mb-3">{{ form.file.label_tag }} {{ form.file }} {{ form.file.errors }}</div>
+        <div class="form-check mb-3">{{ form.confirm_outside }} {{ form.confirm_outside.label_tag }}</div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Nhập công việc</button>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <div class="tf-card">
+      <div class="tf-card-body">
+        <h3 class="h6">Mẫu của {{ project.code }}</h3>
+        <p class="text-muted">Điền từng công việc vào sheet <strong>Tasks</strong> và giữ nguyên tiêu đề cột. Mẫu kèm danh sách mã ưu tiên, loại công việc và username của dự án.</p>
+        <a class="btn btn-outline-primary" href="{% url 'projects:task_template' project.id %}"><i class="bi bi-download"></i> Tải mẫu Excel</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
