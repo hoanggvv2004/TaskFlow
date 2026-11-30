@@ -460,8 +460,8 @@ class TaskWorkflowTests(TestCase):
         self.task.refresh_from_db()
         self.assertEqual(self.task.status.slug, "in-progress")
 
-    def test_assignee_can_delete_individual_checklist_item(self):
-        self.client.force_login(self.member)
+    def test_manager_can_delete_individual_checklist_item(self):
+        self.client.force_login(self.manager)
         keep = TaskChecklist.objects.create(task=self.task, title="Giữ hạng mục này", is_completed=True)
         response = self.client.post(reverse("tasks:ajax_checklist_add", args=[self.task.pk]), {"title": "Mục cần xóa"})
         item_id = response.json()["id"]
@@ -471,6 +471,45 @@ class TaskWorkflowTests(TestCase):
         self.assertTrue(self.client.post(url).json()["success"])
         self.assertFalse(TaskChecklist.objects.filter(pk=item_id).exists())
         self.assertTrue(TaskChecklist.objects.filter(pk=keep.pk, is_completed=True).exists())
+
+    def test_member_cannot_add_checklist(self):
+        self.client.force_login(self.member)
+        response = self.client.post(
+            reverse("tasks:ajax_checklist_add", args=[self.task.pk]),
+            {"title": "Không được thêm"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(TaskChecklist.objects.filter(task=self.task).exists())
+
+    def test_member_cannot_delete_checklist(self):
+        item = TaskChecklist.objects.create(task=self.task, title="Không được xóa")
+        self.client.force_login(self.member)
+        response = self.client.post(reverse("tasks:ajax_checklist_delete", args=[item.pk]))
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(TaskChecklist.objects.filter(pk=item.pk).exists())
+
+    def test_member_can_toggle_checklist(self):
+        item = TaskChecklist.objects.create(task=self.task, title="Có thể tích")
+        self.client.force_login(self.member)
+        response = self.client.post(reverse("tasks:ajax_checklist_toggle", args=[item.pk]))
+        self.assertEqual(response.status_code, 200)
+        item.refresh_from_db()
+        self.assertTrue(item.is_completed)
+
+    def test_checklist_controls_are_limited_to_project_managers(self):
+        item = TaskChecklist.objects.create(task=self.task, title="Hạng mục")
+        checklist_form = "id=\"checklistForm\""
+        delete_url = reverse("tasks:ajax_checklist_delete", args=[item.pk])
+
+        self.client.force_login(self.member)
+        member_response = self.client.get(self.task.get_absolute_url())
+        self.assertNotContains(member_response, checklist_form)
+        self.assertNotContains(member_response, delete_url)
+
+        self.client.force_login(self.manager)
+        manager_response = self.client.get(self.task.get_absolute_url())
+        self.assertContains(manager_response, checklist_form)
+        self.assertContains(manager_response, delete_url)
 
     def test_checklist_delete_requires_write_access_to_task(self):
         add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.manager)

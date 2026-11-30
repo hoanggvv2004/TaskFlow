@@ -49,10 +49,10 @@
           <div class="check-summary"><div class="progress-thin success"><div id="checkBar" style="width:0"></div></div></div>
           <div id="checklist">
             {% for item in task.checklist_items.all %}
-              {% include "tasks/checklist_item.html" %}
+              {% include "tasks/checklist_item.html" with can_update=can_update can_manage_checklist=can_manage_checklist %}
             {% endfor %}
           </div>
-          {% if can_update %}
+          {% if can_manage_checklist %}
           <form id="checklistForm" class="d-flex gap-2 mt-3">
             {% csrf_token %}
             <input class="form-control" name="title" placeholder="Thêm hạng mục mới..." autocomplete="off">

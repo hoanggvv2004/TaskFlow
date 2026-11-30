@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from core.permissions import (
     can_comment_task,
+    can_manage_checklist,
     can_manage_project,
     can_update_task,
     can_view_project,
@@ -198,6 +199,7 @@ def task_detail(request, task_id):
             "checklist_form": ChecklistForm(),
             "can_manage": can_manage_project(request.user, task.project),
             "can_update": can_update_task(request.user, task),
+            "can_manage_checklist": can_manage_checklist(request.user, task),
             "can_comment": can_comment_task(request.user, task),
             "statuses": allowed_targets(task, request.user, statuses, rules, workflow_actor(request.user, task.project)),
         },
@@ -302,15 +304,18 @@ def ajax_comment_delete(request, comment_id):
 @transaction.atomic
 def ajax_checklist_add(request, task_id):
     task = locked_task(get_object_or_404(Task, pk=task_id))
-    if not can_update_task(request.user, task):
-        return _json_error("Bạn không có quyền thêm checklist.", 403)
+    if not can_manage_checklist(request.user, task):
+        return _json_error("Chỉ quản lý dự án mới được thêm checklist.", 403)
     title = (request.POST.get("title") or "").strip()
     if not title:
         return _json_error("Hãy nhập nội dung hạng mục.")
     item = TaskChecklist.objects.create(task=task, title=title, created_by=request.user)
     return JsonResponse({
         "success": True, "id": item.id, "title": item.title, "is_completed": item.is_completed,
-        "html": render_to_string("tasks/checklist_item.html", {"item": item, "can_update": True}),
+        "html": render_to_string(
+            "tasks/checklist_item.html",
+            {"item": item, "can_update": True, "can_manage_checklist": True},
+        ),
     })
 
 
@@ -334,8 +339,8 @@ def ajax_checklist_toggle(request, item_id):
 def ajax_checklist_delete(request, item_id):
     item = get_object_or_404(TaskChecklist.objects.select_related("task__project"), pk=item_id)
     task = locked_task(item.task)
-    if not can_update_task(request.user, task):
-        return _json_error("Bạn không có quyền xóa hạng mục checklist.", 403)
+    if not can_manage_checklist(request.user, task):
+        return _json_error("Chỉ quản lý dự án mới được xóa hạng mục checklist.", 403)
     item = get_object_or_404(TaskChecklist.objects.select_for_update(), pk=item_id, task=task)
     item.delete()
     return JsonResponse({"success": True, "message": "Đã xóa hạng mục checklist."})
