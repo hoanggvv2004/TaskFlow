@@ -6,18 +6,31 @@
   <div>
     <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">My Tasks</span></nav>
     <h1 class="page-title">My Tasks</h1>
-    <div class="page-sub">{{ page.paginator.count }} nhiệm vụ được giao cho bạn, sắp theo deadline</div>
+    <div class="page-sub">{{ page.paginator.count }} nhiệm vụ được giao cho bạn, sắp theo {{ sort_label|lower }}</div>
   </div>
   <div class="page-actions">
     <a class="btn btn-light" href="{% url 'tasks:calendar' %}"><i class="bi bi-calendar3"></i> Calendar</a>
   </div>
 </div>
-<form class="filter-bar" method="get">
-  <span class="text-muted fs-13"><i class="bi bi-funnel me-1"></i>Trạng thái</span>
-  <select class="form-select" name="status" onchange="this.form.submit()">
-    <option value="">Tất cả</option>
-    {% for s in statuses %}<option value="{{ s.id }}" {% if request.GET.status == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-  </select>
+<form method="get" class="tf-card mb-3">
+  <div class="tf-card-body d-flex align-items-end flex-wrap gap-3">
+    <div style="width: 220px; max-width: 100%">
+      <label for="id_status" class="form-label">Trạng thái</label>
+      <select class="form-select" id="id_status" name="status">
+        <option value="">Tất cả</option>
+        {% for s in statuses %}<option value="{{ s.id }}" {% if request.GET.status == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div style="width: 220px; max-width: 100%">
+      <label for="id_sort" class="form-label">Sắp xếp</label>
+      <select class="form-select" id="id_sort" name="sort">
+        <option value="deadline" {% if sort == "deadline" %}selected{% endif %}>Deadline gần nhất</option>
+        <option value="assigned" {% if sort == "assigned" %}selected{% endif %}>Mới được giao</option>
+        <option value="priority" {% if sort == "priority" %}selected{% endif %}>Ưu tiên cao nhất</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Lọc</button>
+  </div>
 </form>
 <div data-stagger>
 {% for task in page %}
@@ -27,7 +40,7 @@
         <i class="bi {% if task.is_completed %}bi-check2-circle{% elif task.is_overdue %}bi-exclamation-circle{% elif task.is_due_soon %}bi-alarm{% else %}bi-circle{% endif %}"></i>
       </div>
       <div class="flex-grow-1 min-w-0">
-        <div class="d-flex align-items-center gap-2 flex-wrap"><strong class="text-truncate">{{ task.title }}</strong><span class="code-tag">{{ task.code }}</span></div>
+        <div class="d-flex align-items-center gap-2 flex-wrap"><strong class="text-truncate">{{ task.title }}</strong><span class="code-tag">{{ task.code }}</span>{% if task.my_assigned_at >= new_cutoff %}<span class="badge bg-primary">Mới giao</span>{% endif %}</div>
         <div class="fs-12 text-muted mt-1"><i class="bi bi-folder2 me-1"></i>{{ task.project.name }}</div>
       </div>
       <div class="d-none d-md-block" style="width:130px"><div class="progress-row"><div class="progress-thin xs {{ task.progress|progress_tone }}"><div data-width="{{ task.progress }}" style="width:0"></div></div><span class="pct">{{ task.progress }}%</span></div></div>

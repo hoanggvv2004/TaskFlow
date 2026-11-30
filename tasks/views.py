@@ -1,16 +1,18 @@
 import json
 import logging
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Case, F, IntegerField, OuterRef, Q, Subquery, Value, When
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.utils.dateparse import parse_date
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.permissions import (
@@ -27,11 +29,12 @@ from core.utils import safe_int
 from projects.models import Project
 from projects.services import lock_project
 from tasks.forms import ChecklistForm, CommentForm, QuickTaskForm, TaskForm
-from tasks.models import Document, Task, TaskChecklist, TaskComment
+from tasks.models import CLOSED_STAGES, Document, Task, TaskAssignment, TaskChecklist, TaskComment
 from tasks.services import add_comment, create_task, delete_task, edit_task, locked_task, save_document, update_task_status
 from tasks.workflow import allowed_targets, kanban_columns, workflow_actor, workflow_configuration
 
 logger = logging.getLogger("taskflow")
+NEW_ASSIGNMENT_HOURS = 48
 
 
 def _json_error(message, status=400):
@@ -111,12 +114,67 @@ def my_tasks(request):
         .prefetch_related("assignees")
         .distinct()
     )
+    my_assigned_at = Subquery(
+        TaskAssignment.objects.filter(task=OuterRef("pk"), user=request.user).values("assigned_at")[:1]
+    )
+    qs = qs.annotate(my_assigned_at=my_assigned_at).annotate(
+        closed_rank=Case(
+            When(current_stage__in=CLOSED_STAGES, then=Value(1)),
+            default=Value(0),
+            output_field=IntegerField(),
+        )
+    )
     status_id = request.GET.get("status")
     statuses = Status.objects.filter(scope="TASK", pk__in=qs.order_by().values("current_status_id"))
     if safe_int(status_id):
         qs = qs.filter(current_status_id=status_id)
-    page = Paginator(qs.order_by("due_date", "-created_at"), 10).get_page(request.GET.get("page"))
-    return render(request, "tasks/my_tasks.html", {"page": page, "statuses": statuses})
+    sort_options = {
+        "deadline": (
+            "deadline gần nhất",
+            (
+                "closed_rank",
+                F("due_date").asc(nulls_last=True),
+                F("current_priority_order").desc(nulls_last=True),
+                F("my_assigned_at").desc(nulls_last=True),
+                "-pk",
+            ),
+        ),
+        "assigned": (
+            "mới được giao",
+            (
+                "closed_rank",
+                F("my_assigned_at").desc(nulls_last=True),
+                F("due_date").asc(nulls_last=True),
+                "-pk",
+            ),
+        ),
+        "priority": (
+            "ưu tiên cao nhất",
+            (
+                "closed_rank",
+                F("current_priority_order").desc(nulls_last=True),
+                F("due_date").asc(nulls_last=True),
+                F("my_assigned_at").desc(nulls_last=True),
+                "-pk",
+            ),
+        ),
+    }
+    sort = request.GET.get("sort")
+    if sort not in sort_options:
+        sort = "deadline"
+    sort_label, ordering = sort_options[sort]
+    page = Paginator(qs.order_by(*ordering), 10).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "tasks/my_tasks.html",
+        {
+            "page": page,
+            "statuses": statuses,
+            "sort": sort,
+            "sort_label": sort_label,
+            "new_cutoff": timezone.now() - timedelta(hours=NEW_ASSIGNMENT_HOURS),
+        },
+    )
 
 
 @login_required

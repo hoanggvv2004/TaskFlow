@@ -1,10 +1,14 @@
+import re
 from datetime import date, timedelta
+from html import unescape
 from io import BytesIO
+from urllib.parse import parse_qs, urlsplit
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from openpyxl import load_workbook
 
 from accounts.models import User
@@ -14,6 +18,7 @@ from projects.services import add_project_member, create_project
 from tasks.forms import QuickTaskForm, TaskForm
 from tasks.models import (
     Task,
+    TaskAssignment,
     TaskChecklist,
     TaskComment,
     TaskImport,
@@ -157,6 +162,170 @@ class TaskWorkflowTests(TestCase):
         )
         self.assertEqual(listed_member_ids, [member_link.pk])
         self.assertEqual(form["assignees"].value(), [member_link.pk])
+
+    def test_my_tasks_deadline_sort_puts_undated_and_closed_tasks_last(self):
+        soon = create_task(
+            self.manager,
+            self.project,
+            {
+                "title": "Hạn gần",
+                "status": self.todo,
+                "priority": Priority.objects.get(scope="TASK", slug="medium"),
+                "due_date": date.today() + timedelta(days=1),
+            },
+            [self.member.pk],
+        )
+        undated = create_task(
+            self.manager,
+            self.project,
+            {"title": "Chưa có hạn", "status": self.todo, "priority": self.priority},
+            [self.member.pk],
+        )
+        closed = create_task(
+            self.manager,
+            self.project,
+            {
+                "title": "Đã đóng",
+                "status": self.todo,
+                "priority": self.priority,
+                "due_date": date.today() - timedelta(days=2),
+            },
+            [self.member.pk],
+        )
+        closed.set_status(self.done, self.manager)
+
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("tasks:mine"))
+        ordered_ids = [task.pk for task in response.context["page"].object_list]
+        self.assertEqual(ordered_ids, [soon.pk, self.task.pk, undated.pk, closed.pk])
+        self.assertEqual(response.context["sort"], "deadline")
+        self.assertEqual(response.context["sort_label"], "deadline gần nhất")
+
+    def test_my_tasks_supports_assigned_priority_and_default_fallback_sorts(self):
+        medium = Priority.objects.get(scope="TASK", slug="medium")
+        later = create_task(
+            self.manager,
+            self.project,
+            {
+                "title": "Giao gần đây, ưu tiên thường",
+                "status": self.todo,
+                "priority": medium,
+                "due_date": date.today() + timedelta(days=10),
+            },
+            [self.member.pk],
+        )
+        now = timezone.now()
+        TaskAssignment.objects.filter(task=self.task, user=self.member).update(
+            assigned_at=now - timedelta(hours=10)
+        )
+        TaskAssignment.objects.filter(task=later, user=self.member).update(
+            assigned_at=now - timedelta(hours=1)
+        )
+        self.client.force_login(self.member)
+
+        priority_response = self.client.get(reverse("tasks:mine"), {"sort": "priority"})
+        priority_ids = [task.pk for task in priority_response.context["page"].object_list]
+        self.assertEqual(priority_ids[:2], [self.task.pk, later.pk])
+        self.assertEqual(priority_response.context["sort_label"], "ưu tiên cao nhất")
+
+        assigned_response = self.client.get(reverse("tasks:mine"), {"sort": "assigned"})
+        assigned_ids = [task.pk for task in assigned_response.context["page"].object_list]
+        self.assertEqual(assigned_ids[:2], [later.pk, self.task.pk])
+        self.assertEqual(assigned_response.context["sort_label"], "mới được giao")
+
+        invalid_response = self.client.get(reverse("tasks:mine"), {"sort": "unexpected"})
+        self.assertEqual(invalid_response.context["sort"], "deadline")
+        self.assertEqual(
+            [task.pk for task in invalid_response.context["page"].object_list],
+            [task.pk for task in self.client.get(reverse("tasks:mine")).context["page"].object_list],
+        )
+
+    def test_my_tasks_marks_assignments_from_last_48_hours(self):
+        recent = create_task(
+            self.manager,
+            self.project,
+            {
+                "title": "Vừa được giao",
+                "status": self.todo,
+                "priority": self.priority,
+                "due_date": date.today() + timedelta(days=2),
+            },
+            [self.member.pk],
+        )
+        stale = create_task(
+            self.manager,
+            self.project,
+            {
+                "title": "Giao từ lâu",
+                "status": self.todo,
+                "priority": self.priority,
+                "due_date": date.today() + timedelta(days=3),
+            },
+            [self.member.pk],
+        )
+        now = timezone.now()
+        TaskAssignment.objects.filter(task=self.task, user=self.member).update(
+            assigned_at=now - timedelta(hours=49)
+        )
+        TaskAssignment.objects.filter(task=recent, user=self.member).update(
+            assigned_at=now - timedelta(hours=47)
+        )
+        TaskAssignment.objects.filter(task=stale, user=self.member).update(
+            assigned_at=now - timedelta(hours=49)
+        )
+
+        self.client.force_login(self.member)
+        response = self.client.get(reverse("tasks:mine"))
+        self.assertEqual(response.content.decode().count("Mới giao"), 1)
+        self.assertIn(recent.code, response.content.decode())
+        self.assertIn(stale.code, response.content.decode())
+
+    def test_my_tasks_pagination_preserves_status_and_sort(self):
+        medium = Priority.objects.get(scope="TASK", slug="medium")
+        for index in range(10):
+            create_task(
+                self.manager,
+                self.project,
+                {"title": f"Task phân trang {index}", "status": self.todo, "priority": medium},
+                [self.member.pk],
+            )
+        self.client.force_login(self.member)
+        response = self.client.get(
+            reverse("tasks:mine"),
+            {"status": self.todo.pk, "sort": "priority"},
+        )
+        html = unescape(response.content.decode())
+        page_two_link = re.search(r'href="([^"]*page=2[^"]*)"', html)
+        self.assertIsNotNone(page_two_link)
+        query = parse_qs(urlsplit(page_two_link.group(1)).query)
+        self.assertEqual(query["status"], [str(self.todo.pk)])
+        self.assertEqual(query["sort"], ["priority"])
+
+    def test_my_tasks_filter_form_applies_selected_status_and_sort(self):
+        other_status = create_task(
+            self.manager,
+            self.project,
+            {"title": "Task trạng thái khác", "status": self.todo, "priority": self.priority},
+            [self.member.pk],
+        )
+        other_status.set_status(self.doing, self.manager)
+        self.client.force_login(self.member)
+
+        response = self.client.get(
+            reverse("tasks:mine"),
+            {"status": self.todo.pk, "sort": "priority"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Trạng thái")
+        self.assertContains(response, "Lọc</button>")
+        self.assertNotContains(response, 'onchange="this.form.submit()"')
+        html = unescape(response.content.decode())
+        self.assertIn('id="id_status"', html)
+        self.assertIn(f'value="{self.todo.pk}" selected', html)
+        self.assertIn('value="priority" selected', html)
+        listed_ids = [task.pk for task in response.context["page"].object_list]
+        self.assertIn(self.task.pk, listed_ids)
+        self.assertNotIn(other_status.pk, listed_ids)
 
     def test_task_forms_require_both_dates(self):
         task_data = {
