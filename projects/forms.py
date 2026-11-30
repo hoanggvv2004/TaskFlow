@@ -13,8 +13,18 @@ class DateInput(forms.DateInput):
 
 
 class ProjectForm(forms.ModelForm):
-    status = forms.ModelChoiceField(queryset=Status.objects.filter(scope="PROJECT"), required=True)
-    priority = forms.ModelChoiceField(queryset=Priority.objects.filter(scope="PROJECT"), required=True)
+    status = forms.ModelChoiceField(
+        queryset=Status.objects.filter(scope="PROJECT"),
+        required=True,
+        widget=forms.Select(attrs={"class": "form-select"}),
+        label="Trạng thái",
+    )
+    priority = forms.ModelChoiceField(
+        queryset=Priority.objects.filter(scope="PROJECT"),
+        required=True,
+        widget=forms.Select(attrs={"class": "form-select"}),
+        label="Mức ưu tiên",
+    )
 
     class Meta:
         model = Project
@@ -46,6 +56,9 @@ class ProjectForm(forms.ModelForm):
     def __init__(self, *args, actor=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.actor = actor
+        if self.instance.pk:
+            self.initial["status"] = self.instance.status_id
+            self.initial["priority"] = self.instance.priority_id
         field = self.fields["department"]
         field.empty_label = "Chưa phân phòng"
         field.queryset = Department.objects.filter(Q(is_active=True) | Q(pk=self.instance.department_id))

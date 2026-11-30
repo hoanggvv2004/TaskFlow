@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from accounts.models import Department, User
 from core.models import Priority, Status
-from projects.models import Project, ProjectMember
+from projects.models import Project, ProjectMember, ProjectPriority, ProjectStatus
 from projects.services import add_project_member, create_project
 from tasks.services import assign_users, create_task
 
@@ -74,6 +74,61 @@ class ProjectPermissionTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Project.objects.filter(name="Bad Date").exists())
+
+    def test_project_edit_displays_current_status_and_priority(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("projects:edit", args=[self.project.pk]))
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        self.assertEqual(form.initial["status"], self.status.pk)
+        self.assertEqual(form.initial["priority"], self.priority.pk)
+        for field, value in (("status", self.status.pk), ("priority", self.priority.pk)):
+            field_html = str(form[field])
+            self.assertIn("class=\"form-select\"", field_html)
+            self.assertIn(f'value="{value}" selected', field_html)
+
+        settings_response = self.client.get(reverse("projects:settings", args=[self.project.pk]))
+        self.assertEqual(settings_response.status_code, 200)
+        settings_form = settings_response.context["form"]
+        self.assertEqual(settings_form.initial["status"], self.status.pk)
+        self.assertEqual(settings_form.initial["priority"], self.priority.pk)
+
+    def test_project_edit_saves_status_and_priority(self):
+        new_status, _ = Status.objects.get_or_create(
+            scope="PROJECT", slug="paused", defaults={"name": "Paused", "sort_order": 3}
+        )
+        new_priority, _ = Priority.objects.get_or_create(
+            scope="PROJECT", slug="urgent", defaults={"name": "Urgent", "sort_order": 1}
+        )
+        self.client.force_login(self.manager)
+        response = self.client.post(
+            reverse("projects:edit", args=[self.project.pk]),
+            {
+                "name": self.project.name,
+                "description": self.project.description,
+                "category": self.project.category,
+                "start_date": self.project.start_date.isoformat(),
+                "end_date": self.project.end_date.isoformat(),
+                "status": new_status.pk,
+                "priority": new_priority.pk,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.status, new_status)
+        self.assertEqual(self.project.priority, new_priority)
+        self.assertTrue(
+            ProjectStatus.objects.filter(project=self.project, status=self.status, is_current=None).exists()
+        )
+        self.assertTrue(
+            ProjectStatus.objects.filter(project=self.project, status=new_status, is_current=True).exists()
+        )
+        self.assertTrue(
+            ProjectPriority.objects.filter(project=self.project, priority=self.priority, is_current=None).exists()
+        )
+        self.assertTrue(
+            ProjectPriority.objects.filter(project=self.project, priority=new_priority, is_current=True).exists()
+        )
 
     def test_project_with_archived_task_cannot_be_deleted(self):
         self.client.force_login(self.manager)

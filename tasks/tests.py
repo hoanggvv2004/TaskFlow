@@ -135,6 +135,29 @@ class TaskWorkflowTests(TestCase):
         )
         self.assertTrue(form.is_valid(), form.errors)
 
+    def test_task_edit_displays_current_priority(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("tasks:edit", args=[self.task.pk]))
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        self.assertEqual(form.initial["priority"], self.priority.pk)
+        self.assertIn(f'value="{self.priority.pk}" selected', str(form["priority"]))
+
+    def test_task_edit_lists_each_assignee_once_and_selects_current_assignees(self):
+        for title in ("Nhiệm vụ được giao thêm 1", "Nhiệm vụ được giao thêm 2"):
+            create_task(self.manager, self.project, {"title": title, "priority": self.priority}, [self.member.pk])
+
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("tasks:edit", args=[self.task.pk]))
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        member_link = self.project.members.get(user=self.member)
+        listed_member_ids = list(
+            form.fields["assignees"].queryset.filter(user=self.member).values_list("pk", flat=True)
+        )
+        self.assertEqual(listed_member_ids, [member_link.pk])
+        self.assertEqual(form["assignees"].value(), [member_link.pk])
+
     def test_task_forms_require_both_dates(self):
         task_data = {
             "title": "Task thiếu ngày",

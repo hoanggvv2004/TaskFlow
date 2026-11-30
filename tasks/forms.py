@@ -5,7 +5,7 @@ from django.db.models import Q
 
 from core.models import Priority, Status
 from projects.models import ProjectMember
-from tasks.models import Task, TaskTransition, TaskType
+from tasks.models import Task, TaskAssignment, TaskTransition, TaskType
 from tasks.services import assignable_members, validate_task_schedule
 from tasks.workflow import available_statuses, initial_status
 
@@ -63,6 +63,8 @@ class TaskForm(forms.ModelForm):
         self.project = project
         self.status = self.instance.status if self.instance.pk else initial_status(project)
         self.instance.project = project
+        if self.instance.pk:
+            self.initial["priority"] = self.instance.priority_id
         if not self.instance.pk:
             self.instance._pending_status = self.status
         self.fields["task_type"].queryset = project.task_types.filter(
@@ -70,10 +72,19 @@ class TaskForm(forms.ModelForm):
         )
         members = assignable_members(project)
         if self.instance.pk:
-            existing = project.members.filter(user__task_assignments__task=self.instance)
-            members = members | existing
-            self.fields["assignees"].initial = list(existing.values_list("pk", flat=True))
-        self.fields["assignees"].queryset = members.select_related("user")
+            existing_user_ids = list(
+                TaskAssignment.objects.filter(task=self.instance).values_list("user_id", flat=True)
+            )
+            members = ProjectMember.objects.filter(
+                Q(pk__in=members.values("pk"))
+                | Q(project=project, user_id__in=existing_user_ids)
+            )
+            self.fields["assignees"].initial = list(
+                ProjectMember.objects.filter(project=project, user_id__in=existing_user_ids)
+                .order_by("pk")
+                .values_list("pk", flat=True)
+            )
+        self.fields["assignees"].queryset = members.select_related("user").order_by("pk")
         self.fields["assignees"].label_from_instance = lambda member: member.user.get_display_name()
         # Legacy tasks may have NULL dates; they must enter dates when edited.
         self.fields["start_date"].required = True

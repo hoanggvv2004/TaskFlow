@@ -148,6 +148,8 @@ def project_edit(request, project_id):
     form = ProjectForm(request.POST or None, request.FILES or None, instance=project, actor=request.user)
     if request.method == "POST" and form.is_valid():
         project = form.save()
+        project.set_status(form.cleaned_data["status"], request.user)
+        project.set_priority(form.cleaned_data["priority"], request.user)
         log_activity(
             request.user,
             "project_updated",

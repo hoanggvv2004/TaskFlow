@@ -51,15 +51,18 @@
         <div class="tf-card-body">
           <div class="mb-3">
             <label class="form-label" for="{{ form.department.id_for_label }}">{{ form.department.label }}</label>
-            {{ form.department }} {{ form.department.errors }}
+            {{ form.department }}
+            {% if form.department.errors %}<div class="text-danger small mt-1">{{ form.department.errors.0 }}</div>{% endif %}
           </div>
           <div class="mb-3">
-            <label class="form-label">{{ form.status.label }}</label>
+            <label class="form-label" for="{{ form.status.id_for_label }}">{{ form.status.label }} <span class="text-danger">*</span></label>
             {{ form.status }}
+            {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>{% endif %}
           </div>
-          <div class="mb-0">
-            <label class="form-label">{{ form.priority.label }}</label>
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.priority.id_for_label }}">{{ form.priority.label }} <span class="text-danger">*</span></label>
             {{ form.priority }}
+            {% if form.priority.errors %}<div class="text-danger small mt-1">{{ form.priority.errors.0 }}</div>{% endif %}
           </div>
         </div>
       </div>
