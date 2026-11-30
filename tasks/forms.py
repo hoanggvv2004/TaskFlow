@@ -6,7 +6,7 @@ from django.db.models import Q
 from core.models import Priority, Status
 from projects.models import ProjectMember
 from tasks.models import Task, TaskTransition, TaskType
-from tasks.services import assignable_members
+from tasks.services import assignable_members, validate_task_schedule
 from tasks.workflow import available_statuses, initial_status
 
 
@@ -75,6 +75,22 @@ class TaskForm(forms.ModelForm):
             self.fields["assignees"].initial = list(existing.values_list("pk", flat=True))
         self.fields["assignees"].queryset = members.select_related("user")
         self.fields["assignees"].label_from_instance = lambda member: member.user.get_display_name()
+        # Legacy tasks may have NULL dates; they must enter dates when edited.
+        self.fields["start_date"].required = True
+        self.fields["start_date"].error_messages["required"] = "Vui lòng nhập ngày bắt đầu."
+        self.fields["due_date"].required = True
+        self.fields["due_date"].error_messages["required"] = "Vui lòng nhập hạn hoàn thành."
+        self.fields["start_date"].widget.attrs.update(
+            min=project.start_date.isoformat(),
+            max=project.end_date.isoformat(),
+        )
+        self.fields["due_date"].widget.attrs["min"] = project.start_date.isoformat()
+        for field in ("estimated_hours", "actual_hours"):
+            self.fields[field].error_messages.update({
+                "max_digits": "Số giờ không được vượt quá 99.999,9 và chỉ được có tối đa một chữ số thập phân.",
+                "max_decimal_places": "Số giờ không được vượt quá 99.999,9 và chỉ được có tối đa một chữ số thập phân.",
+                "max_whole_digits": "Số giờ không được vượt quá 99.999,9 và chỉ được có tối đa một chữ số thập phân.",
+            })
 
     def clean_progress(self):
         progress = self.cleaned_data.get("progress") or 0
@@ -86,12 +102,19 @@ class TaskForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
-        due = cleaned.get("due_date")
-        if due and self.project and due > self.project.end_date and not cleaned.get("confirm_outside_deadline"):
-            self.add_error(
-                "due_date",
-                "Hạn task vượt quá deadline dự án. Đánh dấu xác nhận nếu Manager vẫn muốn tiếp tục.",
-            )
+        errors = validate_task_schedule(
+            self.project,
+            cleaned.get("start_date"),
+            cleaned.get("due_date"),
+            cleaned.get("estimated_hours"),
+            cleaned.get("actual_hours"),
+            len(cleaned.get("assignees", [])),
+            cleaned.get("confirm_outside_deadline"),
+        )
+        for field, message in errors.items():
+            if field in self.errors:
+                continue
+            self.add_error(field, message)
         return cleaned
 
     def assignee_user_ids(self):
@@ -104,12 +127,45 @@ class QuickTaskForm(forms.Form):
         queryset=Priority.objects.filter(scope="TASK"),
         widget=forms.Select(attrs={"class": "form-select"}),
     )
-    due_date = forms.DateField(required=False, widget=DateInput(attrs={"class": "form-control"}))
+    start_date = forms.DateField(
+        required=True,
+        error_messages={"required": "Vui lòng nhập ngày bắt đầu."},
+        widget=DateInput(attrs={"class": "form-control"}),
+    )
+    due_date = forms.DateField(
+        required=True,
+        error_messages={"required": "Vui lòng nhập hạn hoàn thành."},
+        widget=DateInput(attrs={"class": "form-control"}),
+    )
     task_type = forms.ModelChoiceField(queryset=TaskType.objects.none(), required=False)
+    confirm_outside_deadline = forms.BooleanField(required=False)
 
     def __init__(self, *args, project, **kwargs):
         super().__init__(*args, **kwargs)
+        self.project = project
         self.fields["task_type"].queryset = project.task_types.filter(is_active=True)
+        self.fields["start_date"].widget.attrs.update(
+            min=project.start_date.isoformat(),
+            max=project.end_date.isoformat(),
+        )
+        self.fields["due_date"].widget.attrs["min"] = project.start_date.isoformat()
+
+    def clean(self):
+        cleaned = super().clean()
+        errors = validate_task_schedule(
+            self.project,
+            cleaned.get("start_date"),
+            cleaned.get("due_date"),
+            None,
+            None,
+            0,
+            cleaned.get("confirm_outside_deadline"),
+        )
+        for field, message in errors.items():
+            if field in self.errors:
+                continue
+            self.add_error(field, message)
+        return cleaned
 
 
 class CommentForm(forms.Form):
