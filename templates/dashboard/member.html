@@ -5,7 +5,7 @@
 <section class="welcome">
   <div>
     <div class="date">{% now "l, d/m/Y" %}</div>
-    <h1>Xin chào, {{ user.first_name|default:user.get_display_name }} 👋</h1>
+    <h1>Xin chào, {{ user.first_name|default:user.get_display_name }}</h1>
     <p>Hôm nay bạn có {{ stats.my_today }} task đến hạn{% if stats.my_overdue %} và {{ stats.my_overdue }} task đang trễ{% endif %}. Hãy bắt đầu từ việc quan trọng nhất.</p>
   </div>
   <div class="page-actions">

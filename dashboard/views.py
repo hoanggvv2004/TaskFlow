@@ -73,7 +73,14 @@ def home(request):
             [{"label": p.name, "value": p.progress()} for p in projects[:6]]
         ),
         "workload_json": json.dumps(
-            [{"label": row["user"].get_display_name(), "value": row["active"]} for row in workload]
+            [
+                {
+                    "label": row["user"].get_display_name(),
+                    "value": row["active"],
+                    "level": row["label"],
+                }
+                for row in workload
+            ]
         ),
     }
     template = "dashboard/manager.html" if context["is_manager"] else "dashboard/member.html"

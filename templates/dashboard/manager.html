@@ -5,7 +5,7 @@
 <section class="welcome">
   <div>
     <div class="date">{% now "l, d/m/Y" %}</div>
-    <h1>Chào {{ user.first_name|default:user.get_display_name }} 👋</h1>
+    <h1>Chào {{ user.first_name|default:user.get_display_name }}</h1>
     <p>Bạn đang theo dõi {{ stats.total_projects }} dự án · {{ stats.overdue }} nhiệm vụ trễ hạn cần chú ý.</p>
   </div>
   <div class="page-actions">
@@ -128,6 +128,12 @@
       <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Team workload</h2><span class="section-sub">Task đang mở theo thành viên</span></div>
       <div class="tf-card-body">
         <div class="chart-box sm mb-3"><canvas id="s5"></canvas></div>
+        <div class="chart-legend fs-12 text-muted">
+          <span><i style="background:#34D399"></i>Light: 0-3 tasks</span>
+          <span><i style="background:#60A5FA"></i>Normal: 4-6 tasks</span>
+          <span><i style="background:#FBBF24"></i>High: 7-9 tasks</span>
+          <span><i style="background:#F87171"></i>Overloaded: 10+ tasks</span>
+        </div>
         <div class="row g-2">
           {% for row in workload %}
             <div class="col-md-6">
@@ -190,9 +196,10 @@
     data: { labels: weeks.map((i) => i.label), datasets: [{ data: weeks.map((i) => i.value), borderColor: "#5B6CFF", backgroundColor: "rgba(91,108,255,.12)", fill: true, pointBackgroundColor: "#5B6CFF" }] },
     options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } },
   });
+  const workloadColors = { Light: "#34D399", Normal: "#60A5FA", High: "#FBBF24", Overloaded: "#F87171" };
   new Chart(document.getElementById("s5"), {
     type: "bar",
-    data: { labels: workload.map((i) => i.label), datasets: [{ label: "Active tasks", data: workload.map((i) => i.value), backgroundColor: workload.map((i) => (i.value >= 10 ? "#F87171" : i.value >= 7 ? "#FBBF24" : "#5B6CFF")), maxBarThickness: 28 }] },
+    data: { labels: workload.map((i) => i.label), datasets: [{ label: "Active tasks", data: workload.map((i) => i.value), backgroundColor: workload.map((i) => workloadColors[i.level] || "#60A5FA"), maxBarThickness: 28 }] },
     options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } },
   });
 })();

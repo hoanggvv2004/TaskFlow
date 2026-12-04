@@ -83,7 +83,7 @@
   {% if query or status_id or priority_id or manager_id or department_id %}
     {% include "components/empty.html" with icon="bi-search" title="Không tìm thấy dự án phù hợp" text="Hãy thử thay đổi từ khóa hoặc bộ lọc." %}
   {% else %}
-    {% include "components/empty.html" with title="Bạn chưa có dự án nào." text="Hãy tạo dự án đầu tiên để bắt đầu quản lý công việc." action_url="/projects/create/" action_label="Create Project" image="/static/images/empty-projects.jpg" %}
+    {% include "components/empty.html" with title="Bạn chưa có dự án nào." text="Hãy tạo dự án đầu tiên để bắt đầu quản lý công việc." action_url="/projects/create/" action_label="Create Project" %}
   {% endif %}
 {% elif view_mode == 'list' %}
   <div class="card-soft table-wrap">
