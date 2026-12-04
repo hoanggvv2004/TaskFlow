@@ -498,6 +498,7 @@ a:hover > .brand-logo, .sidebar-brand:hover .brand-logo, .auth-brand:hover .bran
 .filter-bar > .form-control, .filter-bar > .form-select { width: auto; min-width: 150px; flex: 0 1 auto; }
 .filter-bar > .form-select { padding-right: 32px; }
 .filter-bar .search { position: relative; flex: 1 1 220px; min-width: 200px; }
+.filter-form .search-field { flex: 1 1 260px; min-width: min(220px, 100%); }
 .filter-bar .search i { position: absolute; left: 10px; top: 9px; color: var(--text-3); }
 .filter-bar .search input { padding-left: 30px; width: 100%; }
 .filter-bar .form-check { margin: 0 4px; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }

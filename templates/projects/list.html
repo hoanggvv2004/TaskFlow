@@ -13,46 +13,69 @@
   </div>
 </div>
 
-<form class="filter-bar" method="get">
-  <input type="hidden" name="view" value="{{ view_mode }}">
-  <select class="form-select" name="lifecycle" aria-label="Vòng đời dự án">
-    <option value="active" {% if lifecycle == 'active' %}selected{% endif %}>Đang hoạt động</option>
-    <option value="archived" {% if lifecycle == 'archived' %}selected{% endif %}>Đã lưu trữ</option>
-    <option value="all" {% if lifecycle == 'all' %}selected{% endif %}>Mọi dự án</option>
-  </select>
-  <div class="search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ query }}" placeholder="Tìm theo tên, mã dự án..."></div>
-  <select class="form-select" name="status">
-    <option value="">Mọi trạng thái</option>
-    {% for s in statuses %}<option value="{{ s.id }}" {% if status_id == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-  </select>
-  <select class="form-select" name="priority">
-    <option value="">Mọi ưu tiên</option>
-    {% for s in priorities %}<option value="{{ s.id }}" {% if priority_id == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-  </select>
-  <select class="form-select" name="manager">
-    <option value="">Mọi manager</option>
-    {% for m in managers %}<option value="{{ m.owner_id }}" {% if manager_id == m.owner_id|stringformat:'s' %}selected{% endif %}>{{ m.owner__first_name|default:m.owner__username }}</option>{% endfor %}
-  </select>
-  {% if departments %}
-    <select class="form-select" name="department" aria-label="Phòng phụ trách">
-      <option value="">Mọi phòng ban</option>
-      {% for department in departments %}<option value="{{ department.pk }}" {% if department_id == department.pk %}selected{% endif %}>{{ department.name }}</option>{% endfor %}
-    </select>
-  {% endif %}
-  <select class="form-select" name="sort">
-    <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>Mới nhất</option>
-    <option value="name" {% if sort == 'name' %}selected{% endif %}>Tên A → Z</option>
-    <option value="-name" {% if sort == '-name' %}selected{% endif %}>Tên Z → A</option>
-    <option value="end_date" {% if sort == 'end_date' %}selected{% endif %}>Deadline gần nhất</option>
-    <option value="current_priority_order" {% if sort == 'current_priority_order' %}selected{% endif %}>Ưu tiên</option>
-    <option value="current_status_order" {% if sort == 'current_status_order' %}selected{% endif %}>Trạng thái</option>
-  </select>
-  <button class="btn btn-light"><i class="bi bi-funnel"></i> Lọc</button>
-  {% if query or status_id or priority_id or manager_id or department_id %}<a class="btn btn-link btn-sm" href="{% url 'projects:list' %}">Xóa lọc</a>{% endif %}
-  {% querystring_without "view" "page" as qs %}
-  <div class="view-switch ms-auto">
-    <a class="{% if view_mode == 'grid' %}active{% endif %}" href="?view=grid{% if qs %}&{{ qs }}{% endif %}" title="Grid"><i class="bi bi-grid-3x3-gap"></i></a>
-    <a class="{% if view_mode == 'list' %}active{% endif %}" href="?view=list{% if qs %}&{{ qs }}{% endif %}" title="List"><i class="bi bi-list-ul"></i></a>
+<form class="filter-form tf-card mb-3" method="get">
+  <div class="tf-card-body d-flex align-items-end flex-wrap gap-3">
+    <input type="hidden" name="view" value="{{ view_mode }}">
+    <div style="width: 180px; max-width: 100%">
+      <label for="id_lifecycle" class="form-label">Vòng đời dự án</label>
+      <select class="form-select" id="id_lifecycle" name="lifecycle" aria-label="Vòng đời dự án">
+        <option value="active" {% if lifecycle == 'active' %}selected{% endif %}>Đang hoạt động</option>
+        <option value="archived" {% if lifecycle == 'archived' %}selected{% endif %}>Đã lưu trữ</option>
+        <option value="all" {% if lifecycle == 'all' %}selected{% endif %}>Mọi dự án</option>
+      </select>
+    </div>
+    <div class="search-field flex-grow-1">
+      <label for="id_q" class="form-label">Tìm kiếm</label>
+      <input class="form-control" id="id_q" name="q" value="{{ query }}" placeholder="Tìm theo tên, mã dự án...">
+    </div>
+    <div style="width: 180px; max-width: 100%">
+      <label for="id_status" class="form-label">Trạng thái</label>
+      <select class="form-select" id="id_status" name="status">
+        <option value="">Mọi trạng thái</option>
+        {% for s in statuses %}<option value="{{ s.id }}" {% if status_id == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div style="width: 180px; max-width: 100%">
+      <label for="id_priority" class="form-label">Ưu tiên</label>
+      <select class="form-select" id="id_priority" name="priority">
+        <option value="">Mọi ưu tiên</option>
+        {% for s in priorities %}<option value="{{ s.id }}" {% if priority_id == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div style="width: 180px; max-width: 100%">
+      <label for="id_manager" class="form-label">Manager</label>
+      <select class="form-select" id="id_manager" name="manager">
+        <option value="">Mọi manager</option>
+        {% for m in managers %}<option value="{{ m.owner_id }}" {% if manager_id == m.owner_id|stringformat:'s' %}selected{% endif %}>{{ m.owner__first_name|default:m.owner__username }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if departments %}
+      <div style="width: 180px; max-width: 100%">
+        <label for="id_department" class="form-label">Phòng ban</label>
+        <select class="form-select" id="id_department" name="department" aria-label="Phòng phụ trách">
+          <option value="">Mọi phòng ban</option>
+          {% for department in departments %}<option value="{{ department.pk }}" {% if department_id == department.pk %}selected{% endif %}>{{ department.name }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div style="width: 180px; max-width: 100%">
+      <label for="id_sort" class="form-label">Sắp xếp</label>
+      <select class="form-select" id="id_sort" name="sort">
+        <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>Mới nhất</option>
+        <option value="name" {% if sort == 'name' %}selected{% endif %}>Tên A → Z</option>
+        <option value="-name" {% if sort == '-name' %}selected{% endif %}>Tên Z → A</option>
+        <option value="end_date" {% if sort == 'end_date' %}selected{% endif %}>Deadline gần nhất</option>
+        <option value="current_priority_order" {% if sort == 'current_priority_order' %}selected{% endif %}>Ưu tiên</option>
+        <option value="current_status_order" {% if sort == 'current_status_order' %}selected{% endif %}>Trạng thái</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Lọc</button>
+    {% if query or status_id or priority_id or manager_id or department_id %}<a class="btn btn-link btn-sm" href="{% url 'projects:list' %}">Xóa lọc</a>{% endif %}
+    {% querystring_without "view" "page" as qs %}
+    <div class="view-switch ms-auto">
+      <a class="{% if view_mode == 'grid' %}active{% endif %}" href="?view=grid{% if qs %}&{{ qs }}{% endif %}" title="Grid"><i class="bi bi-grid-3x3-gap"></i></a>
+      <a class="{% if view_mode == 'list' %}active{% endif %}" href="?view=list{% if qs %}&{{ qs }}{% endif %}" title="List"><i class="bi bi-list-ul"></i></a>
+    </div>
   </div>
 </form>
 

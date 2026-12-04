@@ -1,4 +1,7 @@
+import re
 from datetime import date, timedelta
+from html import unescape
+from urllib.parse import parse_qs, urlsplit
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
@@ -39,6 +42,91 @@ class ProjectPermissionTests(TestCase):
             },
         )
         add_project_member(self.project, self.member, ProjectMember.Role.MEMBER, self.manager)
+
+    def test_project_list_filter_form_renders_labeled_controls(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("projects:list"))
+        self.assertEqual(response.status_code, 200)
+        for label in ("Vòng đời dự án", "Tìm kiếm", "Trạng thái", "Ưu tiên", "Manager", "Sắp xếp"):
+            self.assertContains(response, label)
+        self.assertContains(response, "Lọc</button>")
+        self.assertNotContains(response, 'onchange="this.form.submit()"')
+        self.assertContains(response, 'class="filter-form tf-card mb-3"')
+
+    def test_project_list_filters_and_view_switch_preserve_query_values(self):
+        other_status, _ = Status.objects.get_or_create(
+            scope="PROJECT", slug="paused", defaults={"name": "Paused", "sort_order": 3}
+        )
+        other_priority, _ = Priority.objects.get_or_create(
+            scope="PROJECT", slug="urgent", defaults={"name": "Urgent", "sort_order": 4}
+        )
+        shared = {
+            "description": "Demo",
+            "category": "Web",
+            "start_date": date.today(),
+            "end_date": date.today() + timedelta(days=30),
+        }
+        same_filters_different_query = create_project(
+            self.manager,
+            {
+                **shared,
+                "name": "Unrelated project",
+                "status": self.status,
+                "priority": self.priority,
+            },
+        )
+        create_project(
+            self.manager,
+            {
+                **shared,
+                "name": "Website paused project",
+                "status": other_status,
+                "priority": self.priority,
+            },
+        )
+        create_project(
+            self.manager,
+            {
+                **shared,
+                "name": "Website urgent project",
+                "status": self.status,
+                "priority": other_priority,
+            },
+        )
+        self.client.force_login(self.manager)
+        response = self.client.get(
+            reverse("projects:list"),
+            {
+                "status": self.status.pk,
+                "priority": self.priority.pk,
+                "sort": "name",
+                "q": "Website",
+                "view": "list",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        html = unescape(response.content.decode())
+        self.assertIn(f'value="{self.status.pk}" selected', html)
+        self.assertIn(f'value="{self.priority.pk}" selected', html)
+        self.assertIn('value="name" selected', html)
+        self.assertIn('id="id_q" name="q" value="Website"', html)
+        self.assertIn('name="view" value="list"', html)
+        result_ids = [project.pk for project in response.context["page"].object_list]
+        self.assertEqual(result_ids, [self.project.pk])
+        self.assertNotIn(same_filters_different_query.pk, result_ids)
+
+        for view_mode in ("grid", "list"):
+            link = re.search(
+                rf'<a class="[^"]*" href="([^"]+)" title="{view_mode.title()}">',
+                html,
+            )
+            self.assertIsNotNone(link)
+            query = parse_qs(urlsplit(link.group(1)).query)
+            self.assertEqual(query["view"], [view_mode])
+            self.assertEqual(query["status"], [str(self.status.pk)])
+            self.assertEqual(query["priority"], [str(self.priority.pk)])
+            self.assertEqual(query["sort"], ["name"])
+            self.assertEqual(query["q"], ["Website"])
 
     def test_manager_can_create_project(self):
         self.assertTrue(Project.objects.filter(name="Website E-Commerce Platform").exists())
