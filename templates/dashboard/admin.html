@@ -32,25 +32,25 @@
 
 <div class="row g-3" data-stagger>
   <div class="col-lg-4">
-    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title"><i class="bi bi-pie-chart"></i>Dự án theo trạng thái</h2></div>
+    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title">Dự án theo trạng thái</h2></div>
     <div class="tf-card-body"><div class="chart-box"><canvas id="c1"></canvas></div></div></div>
   </div>
   <div class="col-lg-8">
-    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title"><i class="bi bi-bar-chart"></i>Nhiệm vụ theo trạng thái</h2></div>
+    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title">Nhiệm vụ theo trạng thái</h2></div>
     <div class="tf-card-body"><div class="chart-box"><canvas id="c2"></canvas></div></div></div>
   </div>
   <div class="col-lg-4">
-    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title"><i class="bi bi-pie-chart-fill"></i>Nhiệm vụ theo ưu tiên</h2></div>
+    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title">Nhiệm vụ theo ưu tiên</h2></div>
     <div class="tf-card-body"><div class="chart-box sm"><canvas id="c3"></canvas></div></div></div>
   </div>
   <div class="col-lg-8">
-    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title"><i class="bi bi-graph-up-arrow"></i>Công việc hoàn thành theo tháng</h2><span class="section-sub">6 tháng gần nhất</span></div>
+    <div class="tf-card h-100"><div class="tf-card-head"><h2 class="section-title">Công việc hoàn thành theo tháng</h2><span class="section-sub">6 tháng gần nhất</span></div>
     <div class="tf-card-body"><div class="chart-box sm"><canvas id="c4"></canvas></div></div></div>
   </div>
 
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-trophy"></i>Top thành viên</h2><span class="section-sub">theo số task</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Top thành viên</h2><span class="section-sub">theo số task</span></div>
       <div class="tf-card-body tight">
         {% for u in metrics.top_members %}
           <a class="list-row hoverable" href="{{ u.get_absolute_url }}">
@@ -65,7 +65,7 @@
   </div>
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-folder2"></i>Top dự án</h2><span class="section-sub">theo số task</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Top dự án</h2><span class="section-sub">theo số task</span></div>
       <div class="tf-card-body tight">
         {% for p in metrics.top_projects %}
           <a class="list-row hoverable" href="{{ p.get_absolute_url }}">
@@ -79,7 +79,7 @@
   </div>
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-activity"></i>Hoạt động gần đây</h2><a class="fs-13" href="{% url 'dashboard:system_activity' %}">Tất cả</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Hoạt động gần đây</h2><a class="fs-13" href="{% url 'dashboard:system_activity' %}">Tất cả</a></div>
       <div class="tf-card-body">
         <div class="timeline">
           {% for log in metrics.recent_activity %}

@@ -90,7 +90,7 @@ def create_project(owner, cleaned, cover=None):
 
 
 def eligible_project_users(project):
-    users = User.objects.filter(is_active=True)
+    users = User.objects.filter(is_active=True).exclude(role=User.Role.ADMIN).exclude(is_superuser=True)
     if project.department_id:
         users = users.filter(department_id=project.department_id)
     return users

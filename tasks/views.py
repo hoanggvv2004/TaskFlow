@@ -107,6 +107,8 @@ def task_list(request):
 
 @login_required
 def my_tasks(request):
+    if is_admin(request.user):
+        return redirect("dashboard:home")
     qs = (
         _visible_tasks(request.user).filter(assignments__user=request.user, project__archived_at__isnull=True)
         .with_current()
@@ -512,11 +514,15 @@ def global_kanban(request):
 
 @login_required
 def calendar_view(request):
+    if is_admin(request.user):
+        return redirect("dashboard:home")
     return render(request, "tasks/calendar.html")
 
 
 @login_required
 def calendar_events(request):
+    if is_admin(request.user):
+        return redirect("dashboard:home")
     start = parse_date((request.GET.get("start") or "")[:10])
     end = parse_date((request.GET.get("end") or "")[:10])
     projects = Project.objects.all() if is_admin(request.user) else Project.objects.filter(members__user=request.user)

@@ -57,6 +57,32 @@ def seed():
     Priority.objects.get_or_create(scope="TASK", slug="medium", defaults={"name": "Medium", "sort_order": 2})
 
 
+class AdminRouteRedirectTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            "admin", "admin@test.local", "Admin@123", role=User.Role.ADMIN
+        )
+        self.client.force_login(self.admin)
+
+    def test_task_views_redirect_admin_to_dashboard(self):
+        for route in ("tasks:mine", "tasks:calendar", "tasks:calendar_events"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route))
+                self.assertRedirects(
+                    response,
+                    reverse("dashboard:home"),
+                    fetch_redirect_response=False,
+                )
+
+    def test_team_view_redirects_admin_to_user_management(self):
+        response = self.client.get(reverse("accounts:team"))
+        self.assertRedirects(
+            response,
+            reverse("accounts:admin_users"),
+            fetch_redirect_response=False,
+        )
+
+
 class TaskWorkflowTests(TestCase):
     def setUp(self):
         seed()

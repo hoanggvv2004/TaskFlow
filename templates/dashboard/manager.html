@@ -42,26 +42,26 @@
 <div class="row g-3" data-stagger>
   <div class="col-lg-8">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-bar-chart"></i>Tasks by Status</h2><span class="section-sub">{{ stats.total_tasks }} nhiệm vụ</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Nhiệm vụ theo trạng thái</h2><span class="section-sub">{{ stats.total_tasks }} nhiệm vụ</span></div>
       <div class="tf-card-body"><div class="chart-box"><canvas id="s1"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-pie-chart"></i>Tasks by Priority</h2></div>
+      <div class="tf-card-head"><h2 class="section-title">Nhiệm vụ theo ưu tiên</h2></div>
       <div class="tf-card-body"><div class="chart-box"><canvas id="s2"></canvas></div></div>
     </div>
   </div>
 
   <div class="col-lg-6">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-graph-up-arrow"></i>Completed per week</h2><span class="section-sub">8 tuần gần nhất</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Công việc hoàn thành theo tuần</h2><span class="section-sub">8 tuần gần nhất</span></div>
       <div class="tf-card-body"><div class="chart-box sm"><canvas id="s3"></canvas></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-folder2"></i>Project Progress</h2><a class="fs-13" href="{% url 'projects:list' %}">Xem tất cả</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Tiến độ dự án</h2><a class="fs-13" href="{% url 'projects:list' %}">Xem tất cả</a></div>
       <div class="tf-card-body tight">
         {% for row in project_progress %}
           <div class="list-row">
@@ -83,7 +83,7 @@
 
   <div class="col-lg-6">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-person-check"></i>My tasks</h2><a class="fs-13" href="{% url 'tasks:mine' %}">Xem tất cả</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Nhiệm vụ của tôi</h2><a class="fs-13" href="{% url 'tasks:mine' %}">Xem tất cả</a></div>
       <div class="tf-card-body tight">
         {% for t in my_tasks|slice:":6" %}
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
@@ -102,7 +102,7 @@
   </div>
   <div class="col-lg-6">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-calendar-event"></i>Upcoming deadlines</h2><a class="fs-13" href="{% url 'tasks:calendar' %}">Lịch</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Hạn chót sắp tới</h2><a class="fs-13" href="{% url 'tasks:calendar' %}">Lịch</a></div>
       <div class="tf-card-body tight">
         {% for t in upcoming %}
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
@@ -125,7 +125,7 @@
 
   <div class="col-lg-7">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Team workload</h2><span class="section-sub">Task đang mở theo thành viên</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Khối lượng công việc của nhóm</h2><span class="section-sub">Task đang mở theo thành viên</span></div>
       <div class="tf-card-body">
         <div class="chart-box sm mb-3"><canvas id="s5"></canvas></div>
         <div class="chart-legend fs-12 text-muted">
@@ -153,7 +153,7 @@
   </div>
   <div class="col-lg-5">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-activity"></i>Recent activity</h2><a class="fs-13" href="{% url 'activity:list' %}">Tất cả</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Hoạt động gần đây</h2><a class="fs-13" href="{% url 'activity:list' %}">Tất cả</a></div>
       <div class="tf-card-body">
         <div class="timeline">
           {% for log in recent_activity %}

@@ -11,13 +11,19 @@
   <nav class="sidebar-nav">
     <div class="menu-label">Workspace</div>
     <a class="nav-link-item {% if app_name == 'dashboard' and url_name != 'system_activity' %}active{% endif %}" href="{% url 'dashboard:home' %}" title="Overview"><i class="bi bi-grid-1x2"></i> <span>Overview</span></a>
-    <a class="nav-link-item {% if url_name == 'mine' %}active{% endif %}" href="{% url 'tasks:mine' %}" title="My Tasks"><i class="bi bi-check2-square"></i> <span>My Tasks</span></a>
+    {% if user.role != 'ADMIN' and not user.is_superuser %}
+      <a class="nav-link-item {% if url_name == 'mine' %}active{% endif %}" href="{% url 'tasks:mine' %}" title="My Tasks"><i class="bi bi-check2-square"></i> <span>My Tasks</span></a>
+    {% endif %}
     <a class="nav-link-item {% if app_name == 'projects' %}active{% endif %}" href="{% url 'projects:list' %}" title="Projects"><i class="bi bi-folder2"></i> <span>Projects</span></a>
     <a class="nav-link-item {% if url_name == 'kanban' and app_name == 'tasks' %}active{% endif %}" href="{% url 'tasks:kanban' %}" title="Kanban"><i class="bi bi-kanban"></i> <span>Kanban</span></a>
-    <a class="nav-link-item {% if url_name == 'calendar' %}active{% endif %}" href="{% url 'tasks:calendar' %}" title="Calendar"><i class="bi bi-calendar3"></i> <span>Calendar</span></a>
+    {% if user.role != 'ADMIN' and not user.is_superuser %}
+      <a class="nav-link-item {% if url_name == 'calendar' %}active{% endif %}" href="{% url 'tasks:calendar' %}" title="Calendar"><i class="bi bi-calendar3"></i> <span>Calendar</span></a>
+    {% endif %}
     <a class="nav-link-item {% if url_name == 'documents' and app_name == 'tasks' %}active{% endif %}" href="{% url 'tasks:documents' %}" title="Documents"><i class="bi bi-file-earmark-text"></i> <span>Documents</span></a>
     <a class="nav-link-item {% if app_name == 'reports' %}active{% endif %}" href="{% url 'reports:home' %}" title="Reports"><i class="bi bi-bar-chart-line"></i> <span>Reports</span></a>
-    <a class="nav-link-item {% if url_name == 'team' %}active{% endif %}" href="{% url 'accounts:team' %}" title="Team"><i class="bi bi-people"></i> <span>Team</span></a>
+    {% if user.role != 'ADMIN' and not user.is_superuser %}
+      <a class="nav-link-item {% if url_name == 'team' %}active{% endif %}" href="{% url 'accounts:team' %}" title="Team"><i class="bi bi-people"></i> <span>Team</span></a>
+    {% endif %}
     {% if show_own_department and user.role != 'ADMIN' and not user.is_superuser %}
       <a class="nav-link-item {% if url_name == 'own_department' %}active{% endif %}" href="{% url 'accounts:own_department' %}" title="Department"><i class="bi bi-diagram-3" aria-hidden="true"></i> <span>Department</span></a>
     {% endif %}

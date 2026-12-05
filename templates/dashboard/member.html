@@ -26,7 +26,7 @@
 <div class="row g-3" data-stagger>
   <div class="col-lg-7">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-sun"></i>My Tasks Today</h2><span class="section-sub">{{ today_tasks|length }} task</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Nhiệm vụ của tôi hôm nay</h2><span class="section-sub">{{ today_tasks|length }} task</span></div>
       <div class="tf-card-body tight">
         {% for t in today_tasks %}
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
@@ -43,7 +43,7 @@
   </div>
   <div class="col-lg-5">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-calendar-event"></i>Upcoming Deadlines</h2><a class="fs-13" href="{% url 'tasks:calendar' %}">Lịch</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Hạn chót sắp tới</h2><a class="fs-13" href="{% url 'tasks:calendar' %}">Lịch</a></div>
       <div class="tf-card-body tight">
         {% for t in upcoming %}
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
@@ -61,7 +61,7 @@
 
   <div class="col-lg-7">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-folder2"></i>My Projects</h2><a class="fs-13" href="{% url 'projects:list' %}">Xem tất cả</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Dự án của tôi</h2><a class="fs-13" href="{% url 'projects:list' %}">Xem tất cả</a></div>
       <div class="tf-card-body tight">
         {% for p in projects %}
           {% with stats=p.task_stats %}
@@ -82,7 +82,7 @@
   </div>
   <div class="col-lg-5">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-activity"></i>Recent activity</h2><a class="fs-13" href="{% url 'activity:list' %}">Tất cả</a></div>
+      <div class="tf-card-head"><h2 class="section-title">Hoạt động gần đây</h2><a class="fs-13" href="{% url 'activity:list' %}">Tất cả</a></div>
       <div class="tf-card-body">
         <div class="timeline">
           {% for log in recent_activity %}

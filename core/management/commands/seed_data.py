@@ -330,12 +330,6 @@ class Command(BaseCommand):
             cover_file = self._cover_from_file(item.get("cover") or "ecommerce.jpg", item["name"], covers[index])
             project.cover_image.save(cover_file.name, cover_file, save=True)
             ProjectMember.objects.create(project=project, user=owner, role=ProjectMember.Role.OWNER, added_by=admin)
-            if admin not in {owner}:
-                ProjectMember.objects.get_or_create(
-                    project=project,
-                    user=admin,
-                    defaults={"role": ProjectMember.Role.MANAGER, "added_by": owner},
-                )
             selected = members[index : index + 6]
             if len(selected) < 6:
                 selected = members[: 6 - len(selected)] + selected

@@ -6,7 +6,13 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from activity.models import ActivityLog
-from core.permissions import can_create_project, can_view_own_department, is_admin, is_department_head
+from core.permissions import (
+    can_create_project,
+    can_view_own_department,
+    is_admin,
+    is_department_head,
+    is_project_manager_role,
+)
 from dashboard.services import admin_metrics, count_by_priority, count_by_status, completed_by_week, visible_projects, visible_tasks, workload_rows
 from projects.models import ProjectMember
 
@@ -20,7 +26,7 @@ def home(request):
     all_visible_tasks = visible_tasks(request.user)
     managed = projects.filter(members__user=request.user, members__role__in=[ProjectMember.Role.OWNER, ProjectMember.Role.MANAGER])
     has_department_view = can_view_own_department(request.user)
-    is_manager = has_department_view or managed.exists()
+    is_manager = is_project_manager_role(request.user) or is_department_head(request.user) or managed.exists()
     if is_manager:
         projects = managed
     tasks = list(all_visible_tasks.filter(project__in=projects))

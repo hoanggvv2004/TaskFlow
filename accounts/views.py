@@ -168,9 +168,8 @@ def settings_view(request):
 @login_required
 def team_view(request):
     if is_admin(request.user):
-        users = User.objects.all()
-    else:
-        users = User.objects.filter(project_memberships__project__members__user=request.user).distinct()
+        return redirect("accounts:admin_users")
+    users = User.objects.filter(project_memberships__project__members__user=request.user).distinct()
     query = (request.GET.get("q") or "").strip()
     role = request.GET.get("role") or ""
     if query:

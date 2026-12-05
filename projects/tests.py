@@ -10,7 +10,7 @@ from django.urls import reverse
 from accounts.models import Department, User
 from core.models import Priority, Status
 from projects.models import Project, ProjectMember, ProjectPriority, ProjectStatus
-from projects.services import add_project_member, create_project
+from projects.services import add_project_member, create_project, eligible_project_users
 from tasks.services import assign_users, create_task
 
 
@@ -131,6 +131,18 @@ class ProjectPermissionTests(TestCase):
     def test_manager_can_create_project(self):
         self.assertTrue(Project.objects.filter(name="Website E-Commerce Platform").exists())
         self.assertTrue(self.project.code.startswith("PRJ-"))
+
+    def test_eligible_project_users_excludes_admins_and_superusers(self):
+        superuser = User.objects.create_user(
+            "superadmin", "superadmin@test.local", "Admin@123",
+            role=User.Role.PROJECT_MANAGER, is_superuser=True,
+        )
+        eligible = eligible_project_users(self.project)
+        eligible_ids = set(eligible.values_list("pk", flat=True))
+        self.assertNotIn(self.admin.pk, eligible_ids)
+        self.assertNotIn(superuser.pk, eligible_ids)
+        self.assertIn(self.manager.pk, eligible_ids)
+        self.assertIn(self.member.pk, eligible_ids)
 
     def test_member_cannot_create_project(self):
         self.client.force_login(self.member)
@@ -345,4 +357,17 @@ class DepartmentFlowTests(TestCase):
         self.client.force_login(manager)
         self.assertContains(self.client.get(reverse("accounts:own_department")), "Chưa được gán phòng ban")
         self.client.force_login(self.outsider)
-        self.assertEqual(self.client.get(reverse("accounts:own_department")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:own_department")).status_code, 200)
+
+    def test_member_can_view_only_their_own_department(self):
+        self.client.force_login(self.outsider)
+        response = self.client.get(reverse("accounts:own_department"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.marketing.name)
+        self.assertContains(response, f"@{self.outsider.username}")
+        self.assertNotContains(response, self.tech.name)
+        self.assertNotContains(response, self.project.name)
+
+        dashboard = self.client.get(reverse("dashboard:home"))
+        self.assertTemplateUsed(dashboard, "dashboard/member.html")
+        self.assertContains(dashboard, reverse("accounts:own_department"))

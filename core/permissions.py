@@ -15,7 +15,16 @@ def is_department_head(user):
 
 
 def can_view_own_department(user):
-    return is_project_manager_role(user) or is_department_head(user)
+    return (
+        is_project_manager_role(user)
+        or is_department_head(user)
+        or bool(
+            user
+            and user.is_authenticated
+            and user.role == User.Role.MEMBER
+            and user.department_id
+        )
+    )
 
 
 def get_membership(user, project):
