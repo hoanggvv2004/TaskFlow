@@ -3,9 +3,9 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'projects:list' %}">Projects</a><span class="sep">/</span><a href="{{ project.get_absolute_url }}">{{ project.name }}</a><span class="sep">/</span><span class="current">{{ title }}</span></nav>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'projects:list' %}">Dự án</a><span class="sep">/</span><a href="{{ project.get_absolute_url }}">{{ project.name }}</a><span class="sep">/</span><span class="current">{{ title }}</span></nav>
     <h1 class="page-title">{{ title }}</h1>
-    <div class="page-sub">{% if task %}<span class="code-tag">{{ task.code }}</span>{% else %}Mã task sẽ được sinh tự động (TASK-00001).{% endif %} Deadline dự án: {{ project.end_date|date:"d/m/Y" }}.</div>
+    <div class="page-sub">{% if task %}<span class="code-tag">{{ task.code }}</span>{% else %}Mã nhiệm vụ sẽ được sinh tự động (TASK-00001).{% endif %} Hạn chót dự án: {{ project.end_date|date:"d/m/Y" }}.</div>
   </div>
 </div>
 <form method="post" novalidate>
@@ -59,7 +59,7 @@
             </div>
             <div class="col-12">
               <label class="form-check">{{ form.confirm_outside_deadline }} <span>{{ form.confirm_outside_deadline.label }}</span></label>
-              <div class="form-text">Chỉ cần tick khi hạn task vượt quá deadline dự án và Manager vẫn muốn tiếp tục.</div>
+              <div class="form-text">Chỉ cần đánh dấu khi hạn nhiệm vụ vượt quá hạn chót dự án và quản lý vẫn muốn tiếp tục.</div>
             </div>
           </div>
         </div>

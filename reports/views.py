@@ -83,15 +83,15 @@ def reports_home(request, project_id=None):
             if not team:
                 raise PermissionDenied("Báo cáo tổng hợp dành cho quản lý.")
             if export == "project-excel":
-                headers = ["Project", "Tasks", "Approved", "Review", "Overdue", "Approval rate"]
+                headers = ["Dự án", "Nhiệm vụ", "Đã duyệt", "Chờ duyệt", "Quá hạn", "Tỷ lệ duyệt"]
                 rows = [(r["project"].name, r["total"], r["completed"], r["review"], r["overdue"], f"{r['rate']}%")
                         for r in report["project_rows"]]
             else:
-                headers = ["Member", "Assigned", "Open", "Approved", "Overdue", "Open estimated hours"]
+                headers = ["Thành viên", "Được giao", "Đang mở", "Đã duyệt", "Quá hạn", "Giờ ước tính còn mở"]
                 rows = [(r["user"].get_display_name(), r["total"], r["active"], r["completed"],
                          r["overdue"], r["estimated_hours"]) for r in report["member_rows"]]
             return export_excel(rows, headers, f"taskflow-{export}.xlsx")
-        headers = ["Code", "Task", "Project", "Status", "Priority", "Due", "Progress"]
+        headers = ["Mã", "Nhiệm vụ", "Dự án", "Trạng thái", "Độ ưu tiên", "Hạn", "Tiến độ"]
         rows = [(t.code, t.title, t.project.code, t.status.name, t.priority.name,
                  t.due_date.isoformat() if t.due_date else "", t.progress) for t in queue]
         if export == "excel":

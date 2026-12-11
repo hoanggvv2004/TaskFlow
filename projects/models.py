@@ -131,7 +131,6 @@ class Project(TimeStampedModel, SoftDeleteModel):
                 project=self,
                 status_id=status_id,
                 is_current=True,
-                changed_by=actor,
             )
         self._invalidate_status_cache()
 
@@ -159,7 +158,6 @@ class Project(TimeStampedModel, SoftDeleteModel):
                 project=self,
                 priority_id=priority_id,
                 is_current=True,
-                changed_by=actor,
             )
         self._invalidate_priority_cache()
 
@@ -288,13 +286,6 @@ class ProjectStatus(models.Model):
     )
     is_current = models.BooleanField(null=True, default=None)
     changed_at = models.DateTimeField(default=timezone.now)
-    changed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
 
     class Meta:
         constraints = [
@@ -320,13 +311,6 @@ class ProjectPriority(models.Model):
     )
     is_current = models.BooleanField(null=True, default=None)
     changed_at = models.DateTimeField(default=timezone.now)
-    changed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
 
     class Meta:
         constraints = [
@@ -345,10 +329,10 @@ class ProjectPriority(models.Model):
 
 class ProjectMember(models.Model):
     class Role(models.TextChoices):
-        OWNER = "OWNER", "Project Owner"
-        MANAGER = "MANAGER", "Project Manager"
-        MEMBER = "MEMBER", "Member"
-        VIEWER = "VIEWER", "Viewer"
+        OWNER = "OWNER", "Chủ dự án"
+        MANAGER = "MANAGER", "Quản lý dự án"
+        MEMBER = "MEMBER", "Thành viên"
+        VIEWER = "VIEWER", "Người xem"
 
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="members")
     user = models.ForeignKey(

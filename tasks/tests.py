@@ -539,7 +539,8 @@ class TaskWorkflowTests(TestCase):
         update_task_status(self.task, Status.objects.get(scope="TASK", slug="rework"), self.manager, "Bổ sung ví dụ")
         self.task.refresh_from_db()
         self.assertLess(self.task.progress, 100)
-        self.assertEqual(self.task.history.first().note, "Bổ sung ví dụ")
+        last_log = self.task.activity_logs.filter(action="task_status_changed").first()
+        self.assertIn("Ghi chú: Bổ sung ví dụ", last_log.description)
 
     def test_unassigned_member_cannot_move_task(self):
         add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.manager)

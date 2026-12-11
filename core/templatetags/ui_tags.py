@@ -33,6 +33,16 @@ def badge_class(slug):
 
 
 @register.filter
+def workload_text(label):
+    return {
+        "Light": "Nhẹ",
+        "Normal": "Bình thường",
+        "High": "Cao",
+        "Overloaded": "Quá tải",
+    }.get(label, label)
+
+
+@register.filter
 def workload_class(label):
     return {
         "Light": "wl-light",

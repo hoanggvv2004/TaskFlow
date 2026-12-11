@@ -1,20 +1,19 @@
 {% extends "base.html" %}
 {% load ui_tags %}
-{% block title %}Tasks{% endblock %}
+{% block title %}Nhiệm vụ{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Tasks</span></nav>
-    <h1 class="page-title">Tasks</h1>
-    <div class="page-sub">{{ page.paginator.count }} nhiệm vụ trong các dự án bạn tham gia</div>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Nhiệm vụ</span></nav>
+    <h1 class="page-title">Nhiệm vụ</h1>
   </div>
   <div class="page-actions">
     <a class="btn btn-light" href="{% url 'tasks:kanban' %}"><i class="bi bi-kanban"></i> Kanban</a>
-    <a class="btn btn-primary" href="{% url 'tasks:create' %}"><i class="bi bi-plus-lg"></i> Create Task</a>
+    <a class="btn btn-primary" href="{% url 'tasks:create' %}"><i class="bi bi-plus-lg"></i> Tạo nhiệm vụ</a>
   </div>
 </div>
 <form class="filter-bar" method="get">
-  <div class="search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ query }}" placeholder="Tìm theo tiêu đề, mã task, mô tả..."></div>
+  <div class="search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ query }}" placeholder="Tìm theo tiêu đề, mã nhiệm vụ, mô tả..."></div>
   <select class="form-select" name="project">
     <option value="">Mọi dự án</option>
     {% for p in projects %}<option value="{{ p.id }}" {% if project_id == p.id|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
@@ -29,18 +28,18 @@
   </select>
   <select class="form-select" name="sort">
     <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>Mới nhất</option>
-    <option value="due_date" {% if sort == 'due_date' %}selected{% endif %}>Deadline gần nhất</option>
+    <option value="due_date" {% if sort == 'due_date' %}selected{% endif %}>Hạn chót gần nhất</option>
     <option value="current_priority_order" {% if sort == 'current_priority_order' %}selected{% endif %}>Ưu tiên</option>
     <option value="current_status_order" {% if sort == 'current_status_order' %}selected{% endif %}>Trạng thái</option>
     <option value="title" {% if sort == 'title' %}selected{% endif %}>Tên A → Z</option>
   </select>
-  <label class="form-check"><input class="form-check-input" type="checkbox" name="overdue" value="1" {% if overdue %}checked{% endif %}> Overdue</label>
+  <label class="form-check"><input class="form-check-input" type="checkbox" name="overdue" value="1" {% if overdue %}checked{% endif %}> Quá hạn</label>
   <button class="btn btn-light"><i class="bi bi-funnel"></i> Lọc</button>
   {% if query or project_id or status_id or priority_id or overdue %}<a class="btn btn-link btn-sm" href="{% url 'tasks:list' %}">Xóa lọc</a>{% endif %}
 </form>
 <div class="card-soft table-wrap">
   <table class="table">
-    <thead><tr><th>Task</th><th>Project</th><th>Assignees</th><th>Status</th><th>Priority</th><th>Progress</th><th>Due</th></tr></thead>
+    <thead><tr><th>Nhiệm vụ</th><th>Dự án</th><th>Người thực hiện</th><th>Trạng thái</th><th>Độ ưu tiên</th><th>Tiến độ</th><th>Hạn</th></tr></thead>
     <tbody data-stagger>
     {% for task in page %}
       <tr>

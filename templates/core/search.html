@@ -4,9 +4,8 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Search</span></nav>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Tìm kiếm</span></nav>
     <h1 class="page-title">Kết quả cho “{{ query }}”</h1>
-    <div class="page-sub">{{ projects|length }} dự án · {{ tasks|length }} nhiệm vụ · {{ users|length }} thành viên</div>
   </div>
 </div>
 <form class="filter-bar" method="get" action="{% url 'core:search' %}">
@@ -16,7 +15,7 @@
 <div class="row g-3" data-stagger>
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-folder2"></i>Projects</h2><span class="section-sub">{{ projects|length }}</span></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-folder2"></i>Dự án</h2><span class="section-sub">{{ projects|length }}</span></div>
       <div class="tf-card-body tight">
         {% for p in projects %}
           <a class="list-row hoverable" href="{{ p.get_absolute_url }}">
@@ -30,7 +29,7 @@
   </div>
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-check2-square"></i>Tasks</h2><span class="section-sub">{{ tasks|length }}</span></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-check2-square"></i>Nhiệm vụ</h2><span class="section-sub">{{ tasks|length }}</span></div>
       <div class="tf-card-body tight">
         {% for t in tasks %}
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
@@ -43,7 +42,7 @@
   </div>
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Members</h2><span class="section-sub">{{ users|length }}</span></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Thành viên</h2><span class="section-sub">{{ users|length }}</span></div>
       <div class="tf-card-body tight">
         {% for u in users %}
           <a class="list-row hoverable" href="{{ u.get_absolute_url }}">

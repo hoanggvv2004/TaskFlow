@@ -243,18 +243,23 @@ def task_detail(request, task_id):
     task = get_object_or_404(
         Task.objects.with_current().select_related("project", "task_type", "created_by").prefetch_related(
             "assignees", "assignments", "comments__user", "checklist_items", "documents",
-            "history__user", "history__old_status", "history__new_status"
         ),
         pk=task_id,
     )
     if not can_view_task(request.user, task):
         raise PermissionDenied("Bạn không có quyền xem nhiệm vụ này.")
     _, statuses, rules = workflow_configuration(task.project)
+    status_history = list(
+        task.activity_logs.filter(action__in=["task_created", "task_status_changed"]).select_related("user")
+    )
+    for log in status_history:
+        log.note = log.description.partition(" Ghi chú: ")[2]
     return render(
         request,
         "tasks/detail.html",
         {
             "task": task,
+            "status_history": status_history,
             "comment_form": CommentForm(),
             "checklist_form": ChecklistForm(),
             "can_manage": can_manage_project(request.user, task.project),

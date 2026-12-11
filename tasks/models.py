@@ -223,7 +223,6 @@ class Task(TimeStampedModel, SoftDeleteModel):
                 task=self,
                 status_id=status_id,
                 is_current=True,
-                changed_by=actor,
             )
         self._invalidate_status_cache()
 
@@ -251,7 +250,6 @@ class Task(TimeStampedModel, SoftDeleteModel):
                 task=self,
                 priority_id=priority_id,
                 is_current=True,
-                changed_by=actor,
             )
         self._invalidate_priority_cache()
 
@@ -394,13 +392,6 @@ class TaskStatus(models.Model):
     )
     is_current = models.BooleanField(null=True, default=None)
     changed_at = models.DateTimeField(default=timezone.now)
-    changed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
 
     class Meta:
         constraints = [
@@ -426,13 +417,6 @@ class TaskPriority(models.Model):
     )
     is_current = models.BooleanField(null=True, default=None)
     changed_at = models.DateTimeField(default=timezone.now)
-    changed_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
 
     class Meta:
         constraints = [
@@ -504,29 +488,6 @@ class TaskChecklist(models.Model):
 
     def __str__(self):
         return self.title
-
-
-class TaskHistory(models.Model):
-    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="history")
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="task_status_changes",
-    )
-    old_status = models.ForeignKey(
-        "core.Status",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-    )
-    new_status = models.ForeignKey("core.Status", on_delete=models.SET_NULL, null=True, related_name="+")
-    note = models.CharField(max_length=255, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["-created_at"]
 
 
 class Document(TimeStampedModel):

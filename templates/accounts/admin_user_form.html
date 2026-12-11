@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'accounts:admin_users' %}">Users</a><span class="sep">/</span><span class="current">{{ title }}</span></nav>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'accounts:admin_users' %}">Người dùng</a><span class="sep">/</span><span class="current">{{ title }}</span></nav>
     <h1 class="page-title">{{ title }}</h1>
     <div class="page-sub">{% if target %}Đang chỉnh sửa tài khoản <strong>@{{ target.username }}</strong>.{% else %}Nếu để trống mật khẩu, tài khoản sẽ dùng mật khẩu mặc định <code>Welcome@123</code>.{% endif %}</div>
   </div>
@@ -37,7 +37,7 @@
             <label class="form-label" for="{{ form.department.id_for_label }}">{{ form.department.label }}</label>
             {{ form.department }} {{ form.department.errors }}
             <div class="form-text">Để bổ nhiệm trưởng phòng, lưu tài khoản rồi chọn người này tại
-              <a href="{% url 'accounts:departments' %}">Admin → Phòng ban</a>.
+              <a href="{% url 'accounts:departments' %}">Quản trị viên → Phòng ban</a>.
             </div>
           </div>
           <label class="list-row hoverable w-100" style="cursor:pointer">
@@ -46,9 +46,9 @@
           </label>
           <div class="divider"></div>
           <div class="fs-12 text-muted">
-            <div class="mb-1"><span class="role-pill role-ADMIN">Admin</span> toàn quyền hệ thống</div>
-            <div class="mb-1"><span class="role-pill role-PROJECT_MANAGER">Project Manager</span> quản lý các dự án được giao</div>
-            <div><span class="role-pill role-MEMBER">Member</span> thực hiện task được giao</div>
+            <div class="mb-1"><span class="role-pill role-ADMIN">Quản trị viên</span> toàn quyền hệ thống</div>
+            <div class="mb-1"><span class="role-pill role-PROJECT_MANAGER">Quản lý dự án</span> quản lý các dự án được giao</div>
+            <div><span class="role-pill role-MEMBER">Thành viên</span> thực hiện nhiệm vụ được giao</div>
           </div>
         </div>
       </div>

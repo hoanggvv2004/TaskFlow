@@ -7,16 +7,16 @@ from projects.models import Project, ProjectMember, ProjectPriority, ProjectStat
 class ProjectStatusInline(admin.TabularInline):
     model = ProjectStatus
     extra = 0
-    fields = ("status", "is_current", "changed_at", "changed_by")
-    readonly_fields = ("status", "is_current", "changed_at", "changed_by")
+    fields = ("status", "is_current", "changed_at")
+    readonly_fields = ("status", "is_current", "changed_at")
     can_delete = False
 
 
 class ProjectPriorityInline(admin.TabularInline):
     model = ProjectPriority
     extra = 0
-    fields = ("priority", "is_current", "changed_at", "changed_by")
-    readonly_fields = ("priority", "is_current", "changed_at", "changed_by")
+    fields = ("priority", "is_current", "changed_at")
+    readonly_fields = ("priority", "is_current", "changed_at")
     can_delete = False
 
 

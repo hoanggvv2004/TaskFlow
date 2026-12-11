@@ -47,7 +47,7 @@ class ProjectPermissionTests(TestCase):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("projects:list"))
         self.assertEqual(response.status_code, 200)
-        for label in ("Vòng đời dự án", "Tìm kiếm", "Trạng thái", "Ưu tiên", "Manager", "Sắp xếp"):
+        for label in ("Vòng đời dự án", "Tìm kiếm", "Trạng thái", "Ưu tiên", "Quản lý", "Sắp xếp"):
             self.assertContains(response, label)
         self.assertContains(response, "Lọc</button>")
         self.assertNotContains(response, 'onchange="this.form.submit()"')
@@ -115,9 +115,9 @@ class ProjectPermissionTests(TestCase):
         self.assertEqual(result_ids, [self.project.pk])
         self.assertNotIn(same_filters_different_query.pk, result_ids)
 
-        for view_mode in ("grid", "list"):
+        for view_mode, title in (("grid", "Dạng lưới"), ("list", "Dạng danh sách")):
             link = re.search(
-                rf'<a class="[^"]*" href="([^"]+)" title="{view_mode.title()}">',
+                rf'<a class="[^"]*" href="([^"]+)" title="{title}">',
                 html,
             )
             self.assertIsNotNone(link)
@@ -192,6 +192,17 @@ class ProjectPermissionTests(TestCase):
         settings_form = settings_response.context["form"]
         self.assertEqual(settings_form.initial["status"], self.status.pk)
         self.assertEqual(settings_form.initial["priority"], self.priority.pk)
+
+    def test_project_edit_link_is_available_from_settings_only(self):
+        self.client.force_login(self.manager)
+        edit_url = reverse("projects:edit", args=[self.project.pk])
+        detail_response = self.client.get(reverse("projects:detail", args=[self.project.pk]))
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertNotContains(detail_response, f'href="{edit_url}"')
+
+        settings_response = self.client.get(reverse("projects:settings", args=[self.project.pk]))
+        self.assertContains(settings_response, f'href="{edit_url}"')
+        self.assertContains(settings_response, "Cập nhật dự án")
 
     def test_project_edit_saves_status_and_priority(self):
         new_status, _ = Status.objects.get_or_create(
@@ -358,6 +369,23 @@ class DepartmentFlowTests(TestCase):
         self.assertContains(self.client.get(reverse("accounts:own_department")), "Chưa được gán phòng ban")
         self.client.force_login(self.outsider)
         self.assertEqual(self.client.get(reverse("accounts:own_department")).status_code, 200)
+
+    def test_unassigned_member_sees_empty_department_state(self):
+        member = User.objects.create_user(
+            "unassigned-member", "unassigned-member@test.local", role=User.Role.MEMBER,
+        )
+        self.client.force_login(member)
+        response = self.client.get(reverse("accounts:own_department"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Chưa được gán phòng ban")
+
+    def test_unassigned_member_sees_department_link_in_sidebar(self):
+        member = User.objects.create_user(
+            "unassigned-member", "unassigned-member@test.local", role=User.Role.MEMBER,
+        )
+        self.client.force_login(member)
+        response = self.client.get(reverse("dashboard:home"))
+        self.assertContains(response, reverse("accounts:own_department"))
 
     def test_member_can_view_only_their_own_department(self):
         self.client.force_login(self.outsider)

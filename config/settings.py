@@ -27,7 +27,7 @@ if DEBUG:
             ALLOWED_HOSTS.append(host)
 
 SITE_NAME = os.getenv("SITE_NAME", "TaskFlow")
-SITE_TAGLINE = os.getenv("SITE_TAGLINE", "Project & Team Workspace")
+SITE_TAGLINE = os.getenv("SITE_TAGLINE", "Quản lý dự án & nhóm")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

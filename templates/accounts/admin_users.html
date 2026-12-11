@@ -1,27 +1,26 @@
 {% extends "base.html" %}
 {% load ui_tags %}
-{% block title %}Users{% endblock %}
+{% block title %}Người dùng{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Users</span></nav>
-    <h1 class="page-title">User Management</h1>
-    <div class="page-sub">{{ page.paginator.count }} tài khoản trong hệ thống</div>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Người dùng</span></nav>
+    <h1 class="page-title">Quản lý người dùng</h1>
   </div>
   <div class="page-actions"><a class="btn btn-primary" href="{% url 'accounts:admin_user_create' %}"><i class="bi bi-person-plus"></i> Thêm tài khoản</a></div>
 </div>
 <form class="filter-bar" method="get">
-  <div class="search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ query }}" placeholder="Tìm theo tên, username, email..."></div>
+  <div class="search"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ query }}" placeholder="Tìm theo tên, tên đăng nhập, email..."></div>
   <select class="form-select" name="role">
     <option value="">Mọi vai trò</option>
-    <option value="ADMIN" {% if role == 'ADMIN' %}selected{% endif %}>Admin</option>
-    <option value="PROJECT_MANAGER" {% if role == 'PROJECT_MANAGER' %}selected{% endif %}>Project Manager</option>
-    <option value="MEMBER" {% if role == 'MEMBER' %}selected{% endif %}>Member</option>
+    <option value="ADMIN" {% if role == 'ADMIN' %}selected{% endif %}>Quản trị viên</option>
+    <option value="PROJECT_MANAGER" {% if role == 'PROJECT_MANAGER' %}selected{% endif %}>Quản lý dự án</option>
+    <option value="MEMBER" {% if role == 'MEMBER' %}selected{% endif %}>Thành viên</option>
   </select>
   <select class="form-select" name="status">
     <option value="">Mọi trạng thái</option>
-    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
-    <option value="locked" {% if status == 'locked' %}selected{% endif %}>Locked</option>
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Đang hoạt động</option>
+    <option value="locked" {% if status == 'locked' %}selected{% endif %}>Đã khóa</option>
   </select>
   <select class="form-select" name="department" aria-label="Phòng ban">
     <option value="">Mọi phòng ban</option>
@@ -32,7 +31,7 @@
 </form>
 <div class="card-soft table-wrap">
   <table class="table">
-    <thead><tr><th>User</th><th>Email</th><th>Role</th><th class="text-center">Projects</th><th class="text-center">Tasks</th><th>Joined</th><th>Status</th><th class="text-end">Thao tác</th></tr></thead>
+    <thead><tr><th>Người dùng</th><th>Email</th><th>Vai trò</th><th class="text-center">Dự án</th><th class="text-center">Nhiệm vụ</th><th>Ngày tham gia</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
     <tbody data-stagger>
     {% for u in page %}
       <tr>
@@ -42,7 +41,7 @@
         <td class="text-center text-tabular">{{ u.project_count }}</td>
         <td class="text-center text-tabular">{{ u.task_count }}</td>
         <td class="text-muted fs-13">{{ u.date_joined|date:"d/m/Y" }}</td>
-        <td>{% if u.is_deleted %}<span class="badge-muted badge-dot">Deleted</span>{% elif u.is_active %}<span class="badge-success badge-dot">Active</span>{% else %}<span class="badge-danger badge-dot">Locked</span>{% endif %}</td>
+        <td>{% if u.is_deleted %}<span class="badge-muted badge-dot">Đã xóa</span>{% elif u.is_active %}<span class="badge-success badge-dot">Đang hoạt động</span>{% else %}<span class="badge-danger badge-dot">Đã khóa</span>{% endif %}</td>
         <td><div class="table-actions"><a class="btn btn-light btn-sm btn-icon" title="Sửa" href="{% url 'accounts:admin_user_edit' u.id %}"><i class="bi bi-pencil"></i></a><a class="btn btn-light btn-sm btn-icon" title="Chi tiết" href="{% url 'accounts:user_detail' u.id %}"><i class="bi bi-eye"></i></a></div></td>
       </tr>
     {% empty %}

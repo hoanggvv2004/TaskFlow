@@ -15,7 +15,7 @@
         <div class="kv"><span>Trạng thái</span><span class="{{ project.status.slug|badge_class }} badge-dot">{{ project.status.name }}</span></div>
         <div class="kv"><span>Ưu tiên</span><span class="{{ project.priority.slug|badge_class }}">{{ project.priority.name }}</span></div>
         <div class="kv"><span>Thời gian</span><strong>{{ project.start_date|date:"d/m/Y" }} → {{ project.end_date|date:"d/m/Y" }}</strong></div>
-        <div class="kv"><span>Owner</span><strong class="d-flex align-items-center gap-2">{% user_avatar project.owner 22 %}{{ project.owner.get_display_name }}</strong></div>
+        <div class="kv"><span>Chủ dự án</span><strong class="d-flex align-items-center gap-2">{% user_avatar project.owner 22 %}{{ project.owner.get_display_name }}</strong></div>
       </div>
     </div>
     {% if can_manage %}
@@ -33,9 +33,9 @@
     {% if can_manage and members.count > 1 %}
     <form class="tf-card mb-3" method="post" action="{% url 'projects:transfer_owner' project.id %}">
       {% csrf_token %}
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-arrow-left-right"></i>Chuyển quyền Owner</h2></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-arrow-left-right"></i>Chuyển quyền chủ dự án</h2></div>
       <div class="tf-card-body">
-        <p class="fs-13 text-muted">Owner mới sẽ có toàn quyền với dự án. Bạn sẽ trở thành Project Manager.</p>
+        <p class="fs-13 text-muted">Chủ dự án mới sẽ có toàn quyền với dự án. Bạn sẽ trở thành Quản lý dự án.</p>
         <select class="form-select mb-3" name="member_id">
           {% for m in members %}{% if m.role != 'OWNER' %}<option value="{{ m.id }}">{{ m.user.get_display_name }} · {{ m.get_role_display }}</option>{% endif %}{% endfor %}
         </select>
@@ -72,7 +72,7 @@
       </div>
     </div>
     {% else %}
-    <div class="alert alert-light mb-0"><i class="bi bi-info-circle me-1"></i>Chỉ Owner hoặc Admin mới chuyển quyền sở hữu hoặc lưu trữ dự án.</div>
+    <div class="alert alert-light mb-0"><i class="bi bi-info-circle me-1"></i>Chỉ chủ dự án hoặc quản trị viên mới chuyển quyền sở hữu hoặc lưu trữ dự án.</div>
     {% endif %}
   </div>
 </div>

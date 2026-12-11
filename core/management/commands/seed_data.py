@@ -26,7 +26,6 @@ from tasks.models import (
     TaskAssignment,
     TaskChecklist,
     TaskComment,
-    TaskHistory,
     TaskWorkflow,
 )
 
@@ -213,7 +212,6 @@ class Command(BaseCommand):
         Document.objects.all().delete()
         TaskComment.objects.all().delete()
         TaskChecklist.objects.all().delete()
-        TaskHistory.objects.all().delete()
         TaskAssignment.objects.all().delete()
         QuerySet.delete(Task.all_objects.all())
         TaskWorkflow.objects.all().delete()
@@ -399,10 +397,7 @@ class Command(BaseCommand):
                         f"{owner.get_display_name()} đã giao {task.code} cho bạn.",
                         task.get_absolute_url(),
                     )
-                TaskHistory.objects.create(task=task, user=owner, new_status=status, note="Khởi tạo")
                 if status.slug != "todo":
-                    previous = Status.objects.get(scope="TASK", slug="todo")
-                    TaskHistory.objects.create(task=task, user=assignees[0], old_status=previous, new_status=status)
                     log_activity(
                         assignees[0],
                         "task_status_changed",

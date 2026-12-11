@@ -1,25 +1,25 @@
 {% load ui_tags %}
 <header class="topbar">
   <div class="topbar-left flex-grow-1">
-    <button class="btn btn-light btn-icon" id="sidebarToggle" type="button" aria-label="Toggle sidebar"><i class="bi bi-layout-sidebar"></i></button>
+    <button class="btn btn-light btn-icon" id="sidebarToggle" type="button" aria-label="Ẩn/hiện thanh bên"><i class="bi bi-layout-sidebar"></i></button>
     <form class="search-box" action="{% url 'core:search' %}" method="get" autocomplete="off">
       <i class="bi bi-search"></i>
-      <input id="globalSearch" name="q" value="{{ request.GET.q }}" placeholder="Tìm project, task, thành viên...">
+      <input id="globalSearch" name="q" value="{{ request.GET.q }}" placeholder="Tìm dự án, nhiệm vụ, thành viên...">
       <span class="search-kbd">/</span>
       <div id="searchResults" class="search-dropdown"></div>
     </form>
   </div>
   <div class="topbar-right">
-    <button class="btn btn-light btn-icon" id="themeToggle" type="button" title="Dark mode"><i class="bi bi-moon"></i></button>
+    <button class="btn btn-light btn-icon" id="themeToggle" type="button" title="Chế độ tối"><i class="bi bi-moon"></i></button>
     <div class="dropdown">
-      <button class="btn btn-light btn-icon notif-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Notifications">
+      <button class="btn btn-light btn-icon notif-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Thông báo">
         <i class="bi bi-bell"></i>
         <span id="notifBadge" class="notif-badge {% if not unread_notification_count %}is-empty{% endif %}">{{ unread_notification_count }}</span>
       </button>
       <div class="dropdown-menu dropdown-menu-end notif-menu">
         <div class="notif-menu-head">
           <strong>Thông báo</strong>
-          <button class="btn btn-link btn-sm p-0" type="button" data-mark-all-read>Mark all as read</button>
+          <button class="btn btn-link btn-sm p-0" type="button" data-mark-all-read>Đánh dấu tất cả đã đọc</button>
         </div>
         <div class="notif-list">
           {% for item in header_notifications %}

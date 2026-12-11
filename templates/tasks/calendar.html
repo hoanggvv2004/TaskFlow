@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Calendar{% endblock %}
+{% block title %}Lịch{% endblock %}
 {% block extra_css %}
 <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet">
 <style>
@@ -20,16 +20,15 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Calendar</span></nav>
-    <h1 class="page-title">Calendar</h1>
-    <div class="page-sub">Mốc thời gian của dự án và nhiệm vụ trong các dự án bạn tham gia</div>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Lịch</span></nav>
+    <h1 class="page-title">Lịch</h1>
   </div>
   <div class="cal-legend">
-    <span><span class="dot" style="background:#6366F1"></span>Project start</span>
-    <span><span class="dot" style="background:#7C3AED"></span>Project deadline</span>
-    <span><span class="dot" style="background:#5B6CFF"></span>Task start</span>
-    <span><span class="dot" style="background:#10B981"></span>Task due</span>
-    <span><span class="dot" style="background:#F59E0B"></span>Overdue</span>
+    <span><span class="dot" style="background:#6366F1"></span>Dự án bắt đầu</span>
+    <span><span class="dot" style="background:#7C3AED"></span>Hạn dự án</span>
+    <span><span class="dot" style="background:#5B6CFF"></span>Nhiệm vụ bắt đầu</span>
+    <span><span class="dot" style="background:#10B981"></span>Hạn nhiệm vụ</span>
+    <span><span class="dot" style="background:#F59E0B"></span>Quá hạn</span>
   </div>
 </div>
 <div class="tf-card p-3" id="calendar" style="min-height:640px"></div>

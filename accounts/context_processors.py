@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db.models import Prefetch
 
-from core.permissions import can_view_own_department, is_admin
+from core.permissions import is_admin
 from projects.models import Project, ProjectMember
 from core.models import Priority
 from tasks.models import TaskType
@@ -17,7 +17,7 @@ def site_context(request):
     }
     user = getattr(request, "user", None)
     if user and user.is_authenticated:
-        context["show_own_department"] = can_view_own_department(user)
+        context["show_own_department"] = not is_admin(user)
         projects = Project.objects.filter(archived_at__isnull=True).prefetch_related(
             Prefetch("task_types", queryset=TaskType.objects.filter(is_active=True), to_attr="quick_types")
         )

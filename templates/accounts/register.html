@@ -10,7 +10,7 @@
         <div><strong>{{ SITE_NAME }}</strong><small>{{ SITE_TAGLINE }}</small></div>
       </div>
       <h1>Tạo tài khoản</h1>
-      <p class="lead-text">Tham gia TaskFlow để quản lý công việc nhóm. Tài khoản mới có vai trò Member.</p>
+      <p class="lead-text">Tham gia TaskFlow để quản lý công việc nhóm. Tài khoản mới có vai trò Thành viên.</p>
       {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>{% endif %}
       <form method="post" novalidate>
         {% csrf_token %}
@@ -47,11 +47,11 @@
   <div class="auth-hero">
     <div class="auth-hero-copy">
       <h2>Bắt đầu dự án đầu tiên trong vài phút.</h2>
-      <p>Tạo tài khoản, tham gia dự án và theo dõi công việc được giao ngay trên dashboard cá nhân.</p>
+      <p>Tạo tài khoản, tham gia dự án và theo dõi công việc được giao ngay trên bảng điều khiển cá nhân.</p>
       <ul>
-        <li><i class="bi bi-check-circle-fill"></i>Dashboard theo vai trò</li>
+        <li><i class="bi bi-check-circle-fill"></i>Bảng điều khiển theo vai trò</li>
         <li><i class="bi bi-check-circle-fill"></i>Thông báo khi được giao việc hoặc sắp đến hạn</li>
-        <li><i class="bi bi-check-circle-fill"></i>Bình luận, checklist và tệp đính kèm trên từng task</li>
+        <li><i class="bi bi-check-circle-fill"></i>Bình luận, danh sách việc và tệp đính kèm trên từng nhiệm vụ</li>
       </ul>
     </div>
   </div>

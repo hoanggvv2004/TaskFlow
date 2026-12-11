@@ -52,6 +52,14 @@ class ProjectForm(forms.ModelForm):
             "priority": forms.Select(attrs={"class": "form-select"}),
             "cover_image": forms.ClearableFileInput(attrs={"class": "form-control"}),
         }
+        labels = {
+            "name": "Tên dự án",
+            "description": "Mô tả",
+            "category": "Danh mục",
+            "start_date": "Ngày bắt đầu",
+            "end_date": "Ngày kết thúc",
+            "cover_image": "Ảnh bìa",
+        }
 
     def __init__(self, *args, actor=None, **kwargs):
         super().__init__(*args, **kwargs)

@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% load ui_tags %}
-{% block title %}Notifications{% endblock %}
+{% block title %}Thông báo{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Notifications</span></nav>
-    <h1 class="page-title">Notifications</h1>
-    <div class="page-sub">{{ page.paginator.count }} thông báo</div>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Thông báo</span></nav>
+    <h1 class="page-title">Thông báo</h1>
   </div>
-  <div class="page-actions"><button class="btn btn-light" id="markAllRead" type="button"><i class="bi bi-check2-all"></i> Mark all as read</button></div>
+  <div class="page-actions"><button class="btn btn-light" id="markAllRead" type="button"><i class="bi bi-check2-all"></i> Đánh dấu tất cả đã đọc</button></div>
 </div>
 <div class="tf-card" style="overflow:hidden" data-stagger>
   {% for item in page %}

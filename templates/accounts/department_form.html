@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}" aria-label="Trang chủ"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'accounts:departments' %}">Department</a><span class="sep">/</span><span class="current">{% if department %}{{ department.code }}{% else %}Tạo mới{% endif %}</span></nav>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}" aria-label="Trang chủ"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'accounts:departments' %}">Phòng ban</a><span class="sep">/</span><span class="current">{% if department %}{{ department.code }}{% else %}Tạo mới{% endif %}</span></nav>
     <h1 class="page-title">{% if department %}Chỉnh sửa phòng ban{% else %}Thêm phòng ban{% endif %}</h1>
   </div>
 </div>

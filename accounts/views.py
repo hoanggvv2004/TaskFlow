@@ -28,7 +28,7 @@ from accounts.forms import (
 )
 from accounts.models import Department
 from activity.models import ActivityLog
-from core.permissions import can_view_own_department, is_admin, is_department_head
+from core.permissions import is_admin, is_department_head
 from core.utils import safe_int
 from projects.models import Project
 from tasks.models import Task
@@ -210,8 +210,6 @@ def own_department(request):
     user = request.user
     if is_admin(user):
         return redirect("accounts:departments")
-    if not can_view_own_department(user):
-        raise PermissionDenied("Trang này dành cho Manager hoặc trưởng phòng.")
 
     department = user.department
     context = {"department": department, "is_head": is_department_head(user)}

@@ -57,8 +57,8 @@ class SoftDeleteModel(models.Model):
 
 class Status(models.Model):
     class Scope(models.TextChoices):
-        PROJECT = "PROJECT", "Project"
-        TASK = "TASK", "Task"
+        PROJECT = "PROJECT", "Dự án"
+        TASK = "TASK", "Nhiệm vụ"
 
     class Stage(models.TextChoices):
         TODO = "todo", "Mới"
@@ -104,8 +104,8 @@ class Status(models.Model):
 
 class Priority(models.Model):
     class Scope(models.TextChoices):
-        PROJECT = "PROJECT", "Project"
-        TASK = "TASK", "Task"
+        PROJECT = "PROJECT", "Dự án"
+        TASK = "TASK", "Nhiệm vụ"
 
     name = models.CharField(max_length=50)
     slug = models.SlugField(max_length=50)

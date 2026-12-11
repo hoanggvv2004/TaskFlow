@@ -21,7 +21,7 @@
     </form>
     <div class="card-soft table-wrap">
       <table class="table">
-        <thead><tr><th>Tài liệu</th><th>Task</th><th>Người tải</th><th>Ngày</th><th class="text-end">Thao tác</th></tr></thead>
+        <thead><tr><th>Tài liệu</th><th>Nhiệm vụ</th><th>Người tải</th><th>Ngày</th><th class="text-end">Thao tác</th></tr></thead>
         <tbody data-stagger>
         {% for doc in documents %}
           <tr>
@@ -54,14 +54,14 @@
   <div class="col-lg-4">
     <form class="tf-card" method="post" enctype="multipart/form-data">
       {% csrf_token %}
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-cloud-arrow-up"></i>Upload tài liệu</h2></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-cloud-arrow-up"></i>Tải lên tài liệu</h2></div>
       <div class="tf-card-body">
         <div class="dropzone mb-3">
           <i class="bi bi-cloud-arrow-up d-block mb-1" style="font-size:22px"></i>
           <span data-dz-label>Kéo thả hoặc bấm để chọn tệp</span>
           <input type="file" name="file" required>
         </div>
-        <button class="btn btn-primary w-100"><i class="bi bi-upload"></i> Upload</button>
+        <button class="btn btn-primary w-100"><i class="bi bi-upload"></i> Tải lên</button>
         <div class="form-text mt-2">PDF, Word, Excel, PowerPoint, PNG, JPG, ZIP · tối đa 10MB. Tệp thực thi bị chặn.</div>
       </div>
     </form>

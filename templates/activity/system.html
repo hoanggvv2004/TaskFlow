@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% load ui_tags %}
-{% block title %}System Activity{% endblock %}
+{% block title %}Hoạt động hệ thống{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">System Activity</span></nav>
-    <h1 class="page-title">System Activity</h1>
-    <div class="page-sub">Toàn bộ nhật ký hệ thống · {{ page.paginator.count }} sự kiện</div>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Hoạt động hệ thống</span></nav>
+    <h1 class="page-title">Hoạt động hệ thống</h1>
   </div>
 </div>
 <div class="card-soft table-wrap">

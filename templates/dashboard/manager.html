@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui_tags %}
-{% block title %}Overview{% endblock %}
+{% block title %}Tổng quan{% endblock %}
 {% block content %}
 <section class="welcome">
   <div>
@@ -114,10 +114,10 @@
               <span class="title">{{ t.title }}</span>
               <span class="meta">{{ t.project.name }}</span>
             </div>
-            {% if t.is_overdue %}<span class="badge-danger">Overdue</span>{% elif t.is_due_soon %}<span class="badge-medium">Due soon</span>{% else %}<span class="{{ t.priority.slug|badge_class }}">{{ t.priority.name }}</span>{% endif %}
+            {% if t.is_overdue %}<span class="badge-danger">Quá hạn</span>{% elif t.is_due_soon %}<span class="badge-medium">Sắp đến hạn</span>{% else %}<span class="{{ t.priority.slug|badge_class }}">{{ t.priority.name }}</span>{% endif %}
           </a>
         {% empty %}
-          <p class="text-muted py-3 mb-0">Không có deadline sắp tới.</p>
+          <p class="text-muted py-3 mb-0">Không có hạn chót sắp tới.</p>
         {% endfor %}
       </div>
     </div>
@@ -125,14 +125,14 @@
 
   <div class="col-lg-7">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title">Khối lượng công việc của nhóm</h2><span class="section-sub">Task đang mở theo thành viên</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Khối lượng công việc của nhóm</h2><span class="section-sub">Nhiệm vụ đang mở theo thành viên</span></div>
       <div class="tf-card-body">
         <div class="chart-box sm mb-3"><canvas id="s5"></canvas></div>
         <div class="chart-legend fs-12 text-muted">
-          <span><i style="background:#34D399"></i>Light: 0-3 tasks</span>
-          <span><i style="background:#60A5FA"></i>Normal: 4-6 tasks</span>
-          <span><i style="background:#FBBF24"></i>High: 7-9 tasks</span>
-          <span><i style="background:#F87171"></i>Overloaded: 10+ tasks</span>
+          <span><i style="background:#34D399"></i>Nhẹ: 0-3 nhiệm vụ</span>
+          <span><i style="background:#60A5FA"></i>Bình thường: 4-6 nhiệm vụ</span>
+          <span><i style="background:#FBBF24"></i>Cao: 7-9 nhiệm vụ</span>
+          <span><i style="background:#F87171"></i>Quá tải: 10+ nhiệm vụ</span>
         </div>
         <div class="row g-2">
           {% for row in workload %}
@@ -141,9 +141,9 @@
                 {% user_avatar row.user 30 %}
                 <div class="grow">
                   <span class="title">{{ row.user.get_display_name }}</span>
-                  <span class="meta">{{ row.active }} tasks · {{ row.hours|floatformat:0 }}h ước tính</span>
+                  <span class="meta">{{ row.active }} nhiệm vụ · {{ row.hours|floatformat:0 }}h ước tính</span>
                 </div>
-                <span class="wl-pill {{ row.label|workload_class }}">{{ row.label }}</span>
+                <span class="wl-pill {{ row.label|workload_class }}">{{ row.label|workload_text }}</span>
               </div>
             </div>
           {% endfor %}
@@ -199,7 +199,7 @@
   const workloadColors = { Light: "#34D399", Normal: "#60A5FA", High: "#FBBF24", Overloaded: "#F87171" };
   new Chart(document.getElementById("s5"), {
     type: "bar",
-    data: { labels: workload.map((i) => i.label), datasets: [{ label: "Active tasks", data: workload.map((i) => i.value), backgroundColor: workload.map((i) => workloadColors[i.level] || "#60A5FA"), maxBarThickness: 28 }] },
+    data: { labels: workload.map((i) => i.label), datasets: [{ label: "Nhiệm vụ đang mở", data: workload.map((i) => i.value), backgroundColor: workload.map((i) => workloadColors[i.level] || "#60A5FA"), maxBarThickness: 28 }] },
     options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } },
   });
 })();

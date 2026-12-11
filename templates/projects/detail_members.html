@@ -21,14 +21,14 @@
         {% if can_manage %}
           <div class="d-flex gap-2 align-items-center">
             {% if m.role == 'OWNER' %}
-              <span class="role-pill role-OWNER"><i class="bi bi-star-fill me-1"></i>Project Owner</span>
+              <span class="role-pill role-OWNER"><i class="bi bi-star-fill me-1"></i>Chủ dự án</span>
             {% else %}
             <form method="post" action="{% url 'projects:member_role' project.id m.id %}">
               {% csrf_token %}
               <select class="form-select form-select-sm" name="role" onchange="this.form.submit()" style="min-width:150px">
-                <option value="MANAGER" {% if m.role == 'MANAGER' %}selected{% endif %}>Project Manager</option>
-                <option value="MEMBER" {% if m.role == 'MEMBER' %}selected{% endif %}>Member</option>
-                <option value="VIEWER" {% if m.role == 'VIEWER' %}selected{% endif %}>Viewer</option>
+                <option value="MANAGER" {% if m.role == 'MANAGER' %}selected{% endif %}>Quản lý dự án</option>
+                <option value="MEMBER" {% if m.role == 'MEMBER' %}selected{% endif %}>Thành viên</option>
+                <option value="VIEWER" {% if m.role == 'VIEWER' %}selected{% endif %}>Người xem</option>
               </select>
             </form>
             <form method="post" action="{% url 'projects:member_remove' project.id m.id %}">
@@ -50,7 +50,7 @@
     {% if can_manage %}
     <form class="tf-card" method="post" action="{% url 'projects:member_add' project.id %}">
       {% csrf_token %}
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-person-plus"></i>Add Member</h2></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-person-plus"></i>Thêm thành viên</h2></div>
       <div class="tf-card-body">
         {% for field in form %}
           <div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}</div>
@@ -63,10 +63,10 @@
     <div class="tf-card">
       <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-shield"></i>Vai trò trong dự án</h2></div>
       <div class="tf-card-body fs-13" style="color:var(--text-2)">
-        <div class="kv"><span>Project Owner</span><strong>Toàn quyền</strong></div>
-        <div class="kv"><span>Project Manager</span><strong>Quản lý task & thành viên</strong></div>
-        <div class="kv"><span>Member</span><strong>Cập nhật task được giao</strong></div>
-        <div class="kv"><span>Viewer</span><strong>Chỉ xem</strong></div>
+        <div class="kv"><span>Chủ dự án</span><strong>Toàn quyền</strong></div>
+        <div class="kv"><span>Quản lý dự án</span><strong>Quản lý nhiệm vụ & thành viên</strong></div>
+        <div class="kv"><span>Thành viên</span><strong>Cập nhật nhiệm vụ được giao</strong></div>
+        <div class="kv"><span>Người xem</span><strong>Chỉ xem</strong></div>
       </div>
     </div>
     {% endif %}

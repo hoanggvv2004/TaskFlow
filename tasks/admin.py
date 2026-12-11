@@ -8,7 +8,6 @@ from tasks.models import (
     TaskAssignment,
     TaskChecklist,
     TaskComment,
-    TaskHistory,
     TaskPriority,
     TaskStatus,
 )
@@ -32,16 +31,16 @@ if not admin.site.is_registered(Priority):
 class TaskStatusInline(admin.TabularInline):
     model = TaskStatus
     extra = 0
-    fields = ("status", "is_current", "changed_at", "changed_by")
-    readonly_fields = ("status", "is_current", "changed_at", "changed_by")
+    fields = ("status", "is_current", "changed_at")
+    readonly_fields = ("status", "is_current", "changed_at")
     can_delete = False
 
 
 class TaskPriorityInline(admin.TabularInline):
     model = TaskPriority
     extra = 0
-    fields = ("priority", "is_current", "changed_at", "changed_by")
-    readonly_fields = ("priority", "is_current", "changed_at", "changed_by")
+    fields = ("priority", "is_current", "changed_at")
+    readonly_fields = ("priority", "is_current", "changed_at")
     can_delete = False
 
 
@@ -66,11 +65,6 @@ class TaskCommentAdmin(ReadOnlyAdmin):
 @admin.register(TaskChecklist)
 class TaskChecklistAdmin(ReadOnlyAdmin):
     list_display = ("task", "title", "is_completed")
-
-
-@admin.register(TaskHistory)
-class TaskHistoryAdmin(ReadOnlyAdmin):
-    list_display = ("task", "old_status", "new_status", "user", "created_at")
 
 
 @admin.register(Document)

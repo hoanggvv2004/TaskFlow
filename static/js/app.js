@@ -115,7 +115,7 @@
       const map = {
         todo: "Mới", "in-progress": "Đang làm", review: "Chờ duyệt", completed: "Đã duyệt",
         paused: "Tạm hoãn", delayed: "Báo chậm", rework: "Cần làm lại", rejected: "Đã từ chối",
-        low: "Low", medium: "Medium", high: "High", urgent: "Urgent",
+        low: "Thấp", medium: "Trung bình", high: "Cao", urgent: "Khẩn cấp",
       };
       return map[slug] || slug;
     };
@@ -150,7 +150,7 @@
     if (!themeBtn) return;
     const dark = document.documentElement.getAttribute("data-theme") === "dark";
     themeBtn.innerHTML = `<i class="bi ${dark ? "bi-sun" : "bi-moon"}"></i>`;
-    themeBtn.title = dark ? "Light mode" : "Dark mode";
+    themeBtn.title = dark ? "Chế độ sáng" : "Chế độ tối";
   };
   document.documentElement.setAttribute("data-theme", localStorage.getItem("tf-theme") || "light");
   applyThemeIcon();
@@ -229,9 +229,9 @@
               .join("")}</div>`;
           };
           const html =
-            section("Projects", "bi-folder2", data.projects) +
-            section("Tasks", "bi-check2-square", data.tasks) +
-            section("Members", "bi-person", data.members);
+            section("Dự án", "bi-folder2", data.projects) +
+            section("Nhiệm vụ", "bi-check2-square", data.tasks) +
+            section("Thành viên", "bi-person", data.members);
           searchBox.innerHTML = html || `<div class="search-empty"><i class="bi bi-search me-1"></i>Không có kết quả cho “${esc(q)}”</div>`;
         } catch (err) {
           searchBox.innerHTML = `<div class="search-empty">Không thể tìm kiếm lúc này.</div>`;

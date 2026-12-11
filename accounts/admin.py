@@ -20,7 +20,6 @@ class UserAdmin(BaseUserAdmin):
                     "bio",
                     "address",
                     "avatar",
-                    "language",
                     "email_notification",
                     "browser_notification",
                     "is_deleted",

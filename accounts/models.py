@@ -49,9 +49,9 @@ class AllUserManager(UserManager):
 
 class User(AbstractUser):
     class Role(models.TextChoices):
-        ADMIN = "ADMIN", "Admin"
-        PROJECT_MANAGER = "PROJECT_MANAGER", "Project Manager"
-        MEMBER = "MEMBER", "Member"
+        ADMIN = "ADMIN", "Quản trị viên"
+        PROJECT_MANAGER = "PROJECT_MANAGER", "Quản lý dự án"
+        MEMBER = "MEMBER", "Thành viên"
 
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=32, choices=Role.choices, default=Role.MEMBER, db_index=True)
@@ -64,7 +64,6 @@ class User(AbstractUser):
     bio = models.TextField(blank=True)
     address = models.CharField(max_length=255, blank=True)
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
-    language = models.CharField(max_length=10, default="vi")
     email_notification = models.BooleanField(default=True)
     browser_notification = models.BooleanField(default=True)
     is_deleted = models.BooleanField(default=False, db_index=True)

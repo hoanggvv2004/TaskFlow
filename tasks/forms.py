@@ -28,7 +28,7 @@ class TaskForm(forms.ModelForm):
     )
     confirm_outside_deadline = forms.BooleanField(
         required=False,
-        label="Xác nhận hạn task ngoài deadline dự án",
+        label="Xác nhận hạn nhiệm vụ ngoài hạn chót dự án",
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
 
@@ -56,7 +56,17 @@ class TaskForm(forms.ModelForm):
             "actual_hours": forms.NumberInput(attrs={"class": "form-control", "step": "0.5", "min": "0"}),
             "progress": forms.NumberInput(attrs={"class": "form-control", "min": "0", "max": "100"}),
         }
-        labels = {"priority": "Mức ưu tiên", "task_type": "Loại công việc"}
+        labels = {
+            "title": "Tiêu đề",
+            "description": "Mô tả",
+            "priority": "Mức ưu tiên",
+            "task_type": "Loại công việc",
+            "start_date": "Ngày bắt đầu",
+            "due_date": "Hạn hoàn thành",
+            "estimated_hours": "Số giờ ước tính",
+            "actual_hours": "Số giờ thực tế",
+            "progress": "Tiến độ",
+        }
 
     def __init__(self, *args, project, **kwargs):
         super().__init__(*args, **kwargs)

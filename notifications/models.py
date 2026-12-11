@@ -4,15 +4,15 @@ from django.db import models
 
 class Notification(models.Model):
     class Type(models.TextChoices):
-        TASK_ASSIGNED = "TASK_ASSIGNED", "Task assigned"
-        TASK_UPDATED = "TASK_UPDATED", "Task updated"
-        TASK_COMMENT = "TASK_COMMENT", "Task comment"
-        DEADLINE_CHANGED = "DEADLINE_CHANGED", "Deadline changed"
-        TASK_DUE_SOON = "TASK_DUE_SOON", "Task due soon"
-        TASK_OVERDUE = "TASK_OVERDUE", "Task overdue"
-        PROJECT_MEMBER_ADDED = "PROJECT_MEMBER_ADDED", "Added to project"
-        PROJECT_UPDATED = "PROJECT_UPDATED", "Project updated"
-        TASK_COMPLETED = "TASK_COMPLETED", "Task completed"
+        TASK_ASSIGNED = "TASK_ASSIGNED", "Được giao nhiệm vụ"
+        TASK_UPDATED = "TASK_UPDATED", "Nhiệm vụ được cập nhật"
+        TASK_COMMENT = "TASK_COMMENT", "Bình luận nhiệm vụ"
+        DEADLINE_CHANGED = "DEADLINE_CHANGED", "Đổi hạn chót"
+        TASK_DUE_SOON = "TASK_DUE_SOON", "Nhiệm vụ sắp đến hạn"
+        TASK_OVERDUE = "TASK_OVERDUE", "Nhiệm vụ quá hạn"
+        PROJECT_MEMBER_ADDED = "PROJECT_MEMBER_ADDED", "Được thêm vào dự án"
+        PROJECT_UPDATED = "PROJECT_UPDATED", "Dự án được cập nhật"
+        TASK_COMPLETED = "TASK_COMPLETED", "Nhiệm vụ hoàn thành"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     type = models.CharField(max_length=40, choices=Type.choices)

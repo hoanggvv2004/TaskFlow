@@ -3,9 +3,8 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'projects:list' %}">Projects</a>{% if project %}<span class="sep">/</span><a href="{{ project.get_absolute_url }}">{{ project.name }}</a>{% endif %}<span class="sep">/</span><span class="current">{{ title }}</span></nav>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'projects:list' %}">Dự án</a>{% if project %}<span class="sep">/</span><a href="{{ project.get_absolute_url }}">{{ project.name }}</a>{% endif %}<span class="sep">/</span><span class="current">{{ title }}</span></nav>
     <h1 class="page-title">{{ title }}</h1>
-    <div class="page-sub">Mã dự án sẽ được sinh tự động dạng PRJ-0001. Progress được tính từ task thật.</div>
   </div>
 </div>
 <form method="post" enctype="multipart/form-data" novalidate>
@@ -67,7 +66,7 @@
         </div>
       </div>
       <div class="tf-card">
-        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-image"></i>Cover image</h2></div>
+        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-image"></i>Ảnh bìa</h2></div>
         <div class="tf-card-body">
           {% if project and project.cover_image %}<img src="{{ project.cover_image.url }}" class="rounded mb-3 w-100" style="height:120px;object-fit:cover" alt="">{% endif %}
           {{ form.cover_image }}

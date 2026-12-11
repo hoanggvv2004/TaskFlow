@@ -31,7 +31,7 @@ class RegisterForm(forms.ModelForm):
         labels = {
             "first_name": "Họ tên",
             "email": "Email",
-            "username": "Username",
+            "username": "Tên đăng nhập",
         }
 
     def clean_email(self):
@@ -64,8 +64,8 @@ class RegisterForm(forms.ModelForm):
 
 class LoginForm(forms.Form):
     username = forms.CharField(
-        label="Username hoặc Email",
-        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "username hoặc email", "autofocus": True}),
+        label="Tên đăng nhập hoặc email",
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "tên đăng nhập hoặc email", "autofocus": True}),
     )
     password = forms.CharField(
         label="Mật khẩu",
@@ -111,19 +111,26 @@ class ProfileForm(forms.ModelForm):
             "address": forms.TextInput(attrs={"class": "form-control", "placeholder": "Địa chỉ"}),
             "avatar": forms.ClearableFileInput(attrs={"class": "form-control"}),
         }
+        labels = {
+            "phone": "Số điện thoại",
+            "job_title": "Chức vụ",
+            "bio": "Giới thiệu",
+            "address": "Địa chỉ",
+            "avatar": "Ảnh đại diện",
+        }
 
 
 class PreferenceForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ["language", "email_notification", "browser_notification"]
+        fields = ["email_notification", "browser_notification"]
         widgets = {
-            "language": forms.Select(
-                attrs={"class": "form-select"},
-                choices=[("vi", "Tiếng Việt"), ("en", "English")],
-            ),
             "email_notification": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "browser_notification": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+        labels = {
+            "email_notification": "Thông báo qua email",
+            "browser_notification": "Thông báo trên trình duyệt",
         }
 
 
@@ -180,6 +187,7 @@ class PasswordResetConfirmForm(SetPasswordForm):
 class AdminUserForm(forms.ModelForm):
     password = forms.CharField(
         required=False,
+        label="Mật khẩu",
         widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Để trống nếu không đổi"}),
         min_length=8,
     )
@@ -208,6 +216,7 @@ class AdminUserForm(forms.ModelForm):
             "phone": forms.TextInput(attrs={"class": "form-control"}),
             "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
+        labels = {"role": "Vai trò", "job_title": "Chức vụ", "phone": "Số điện thoại"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

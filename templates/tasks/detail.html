@@ -7,9 +7,9 @@
     <div class="min-w-0">
       <nav class="breadcrumb">
         <a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a>
-        <span class="sep">/</span><a href="{% url 'projects:list' %}">Projects</a>
+        <span class="sep">/</span><a href="{% url 'projects:list' %}">Dự án</a>
         <span class="sep">/</span><a href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a>
-        <span class="sep">/</span><a href="{% url 'projects:tasks' task.project.id %}">Tasks</a>
+        <span class="sep">/</span><a href="{% url 'projects:tasks' task.project.id %}">Nhiệm vụ</a>
         <span class="sep">/</span><span class="current">{{ task.code }}</span>
       </nav>
       <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
@@ -18,7 +18,7 @@
         <span class="{{ task.priority.slug|badge_class }}">{{ task.priority.name }}</span>
         {% if task.task_type %}<span class="badge-muted">{{ task.task_type.name }}</span>{% endif %}
         {% if task.project.archived_at %}<span class="badge-muted">Dự án lưu trữ · Chỉ xem</span>{% endif %}
-        {% if task.is_overdue %}<span class="badge-danger"><i class="bi bi-exclamation-circle"></i>Overdue</span>{% elif task.is_due_soon %}<span class="badge-medium"><i class="bi bi-alarm"></i>Due soon</span>{% endif %}
+        {% if task.is_overdue %}<span class="badge-danger"><i class="bi bi-exclamation-circle"></i>Quá hạn</span>{% elif task.is_due_soon %}<span class="badge-medium"><i class="bi bi-alarm"></i>Sắp đến hạn</span>{% endif %}
       </div>
       <h1 class="page-title">{{ task.title }}</h1>
       <div class="page-sub">Tạo bởi {{ task.created_by.get_display_name }} · {{ task.created_at|date:"d/m/Y H:i" }}</div>
@@ -42,7 +42,7 @@
 
       <div class="tf-card mb-3">
         <div class="tf-card-head">
-          <h2 class="section-title"><i class="bi bi-check2-square"></i>Subtask</h2>
+          <h2 class="section-title"><i class="bi bi-check2-square"></i>Việc con</h2>
           <span class="section-sub" id="checkSummary"></span>
         </div>
         <div class="tf-card-body">
@@ -127,7 +127,7 @@
             </div>
             <div class="d-flex justify-content-between align-items-center">
               <span class="form-text">PDF, Office, ảnh, ZIP · tối đa 10MB</span>
-              <button class="btn btn-light btn-sm" type="submit"><i class="bi bi-upload"></i> Upload</button>
+              <button class="btn btn-light btn-sm" type="submit"><i class="bi bi-upload"></i> Tải lên</button>
             </div>
           </form>
           {% endif %}
@@ -156,19 +156,19 @@
           </form>
           {% endif %}
           <div class="divider"></div>
-          <div class="d-flex justify-content-between fs-13 mb-1"><span class="text-muted">Progress</span><strong id="taskProgressText">{{ task.progress }}%</strong></div>
+          <div class="d-flex justify-content-between fs-13 mb-1"><span class="text-muted">Tiến độ</span><strong id="taskProgressText">{{ task.progress }}%</strong></div>
           <div class="progress-thin {{ task.progress|progress_tone }}" style="height:8px"><div id="taskProgressBar" data-width="{{ task.progress }}" style="width:0"></div></div>
           <div class="divider"></div>
-          <div class="kv"><span>Start</span><strong>{{ task.start_date|date:"d/m/Y"|default:"—" }}</strong></div>
-          <div class="kv"><span>Due</span><strong class="{% if task.is_overdue %}text-danger{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</strong></div>
-          <div class="kv"><span>Estimate</span><strong>{{ task.estimated_hours }}h</strong></div>
-          <div class="kv"><span>Actual</span><strong>{{ task.actual_hours }}h</strong></div>
-          <div class="kv"><span>Project</span><a class="fw-600" href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a></div>
+          <div class="kv"><span>Bắt đầu</span><strong>{{ task.start_date|date:"d/m/Y"|default:"—" }}</strong></div>
+          <div class="kv"><span>Hạn</span><strong class="{% if task.is_overdue %}text-danger{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</strong></div>
+          <div class="kv"><span>Ước tính</span><strong>{{ task.estimated_hours }}h</strong></div>
+          <div class="kv"><span>Thực tế</span><strong>{{ task.actual_hours }}h</strong></div>
+          <div class="kv"><span>Dự án</span><a class="fw-600" href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a></div>
         </div>
       </div>
 
       <div class="tf-card mb-3">
-        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Assignees</h2></div>
+        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Người thực hiện</h2></div>
         <div class="tf-card-body tight">
           {% for u in task.assignees.all %}
             <div class="list-row">
@@ -185,10 +185,14 @@
         <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-clock-history"></i>Lịch sử trạng thái</h2></div>
         <div class="tf-card-body">
           <div class="timeline">
-            {% for h in task.history.all %}
+            {% for h in status_history %}
               <div class="timeline-item">
                 <div class="time">{{ h.created_at|date:"d/m/Y H:i" }}{% if h.user %} · {{ h.user.get_display_name }}{% endif %}</div>
-                <div class="text"><span class="text-muted">{{ h.old_status.name|default:"—" }}</span> <i class="bi bi-arrow-right mx-1 fs-12"></i> <b>{{ h.new_status.name }}</b></div>
+                {% if h.action == "task_created" %}
+                <div class="text">Tạo nhiệm vụ</div>
+                {% else %}
+                <div class="text"><span class="text-muted">{{ h.old_value|default:"—" }}</span> <i class="bi bi-arrow-right mx-1 fs-12"></i> <b>{{ h.new_value }}</b></div>
+                {% endif %}
                 {% if h.note %}<div class="small text-muted">{{ h.note }}</div>{% endif %}
               </div>
             {% empty %}

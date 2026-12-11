@@ -33,9 +33,8 @@
     <div class="tf-card">
       <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-sliders"></i>Tùy chọn</h2></div>
       <div class="tf-card-body tight">
-        <div class="kv"><span>Ngôn ngữ</span><strong>{% if profile_user.language == 'en' %}English{% else %}Tiếng Việt{% endif %}</strong></div>
-        <div class="kv"><span>Email notification</span><strong>{% if profile_user.email_notification %}<span class="badge-success">Bật</span>{% else %}<span class="badge-muted">Tắt</span>{% endif %}</strong></div>
-        <div class="kv"><span>Browser notification</span><strong>{% if profile_user.browser_notification %}<span class="badge-success">Bật</span>{% else %}<span class="badge-muted">Tắt</span>{% endif %}</strong></div>
+        <div class="kv"><span>Thông báo qua email</span><strong>{% if profile_user.email_notification %}<span class="badge-success">Bật</span>{% else %}<span class="badge-muted">Tắt</span>{% endif %}</strong></div>
+        <div class="kv"><span>Thông báo trên trình duyệt</span><strong>{% if profile_user.browser_notification %}<span class="badge-success">Bật</span>{% else %}<span class="badge-muted">Tắt</span>{% endif %}</strong></div>
       </div>
     </div>
   </div>

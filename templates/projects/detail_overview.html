@@ -16,18 +16,18 @@
       <div class="tf-card-body">
         <p class="mb-4" style="color:var(--text-2)">{{ project.description|default:"Chưa có mô tả."|linebreaksbr }}</p>
         <div class="meta-grid">
-          <div class="meta-item"><span>Start Date</span><strong>{{ project.start_date|date:"d/m/Y" }}</strong></div>
-          <div class="meta-item"><span>End Date</span><strong>{{ project.end_date|date:"d/m/Y" }}</strong></div>
-          <div class="meta-item"><span>Days Remaining</span><strong class="{% if project.days_left < 0 %}text-danger{% endif %}">{{ project.days_left }} ngày</strong></div>
-          <div class="meta-item"><span>Owner</span><strong class="d-flex align-items-center gap-2">{% user_avatar project.owner 22 %}{{ project.owner.get_display_name }}</strong></div>
+          <div class="meta-item"><span>Ngày bắt đầu</span><strong>{{ project.start_date|date:"d/m/Y" }}</strong></div>
+          <div class="meta-item"><span>Ngày kết thúc</span><strong>{{ project.end_date|date:"d/m/Y" }}</strong></div>
+          <div class="meta-item"><span>Số ngày còn lại</span><strong class="{% if project.days_left < 0 %}text-danger{% endif %}">{{ project.days_left }} ngày</strong></div>
+          <div class="meta-item"><span>Chủ dự án</span><strong class="d-flex align-items-center gap-2">{% user_avatar project.owner 22 %}{{ project.owner.get_display_name }}</strong></div>
         </div>
         <div class="divider"></div>
-        <div class="d-flex justify-content-between fs-13 mb-1"><span class="text-muted">Progress (Completed / Total)</span><strong>{{ stats.progress }}%</strong></div>
+        <div class="d-flex justify-content-between fs-13 mb-1"><span class="text-muted">Tiến độ (Hoàn thành / Tổng)</span><strong>{{ stats.progress }}%</strong></div>
         <div class="progress-thin {{ stats.progress|progress_tone }}" style="height:8px"><div data-width="{{ stats.progress }}" style="width:0"></div></div>
       </div>
     </div>
     <div class="tf-card">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-activity"></i>Recent Activity</h2><a class="fs-13" href="{% url 'projects:activity' project.id %}">Tất cả</a></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-activity"></i>Hoạt động gần đây</h2><a class="fs-13" href="{% url 'projects:activity' project.id %}">Tất cả</a></div>
       <div class="tf-card-body">
         <div class="timeline">
           {% for log in recent_activity %}
@@ -39,7 +39,7 @@
   </div>
   <div class="col-lg-4">
     <div class="tf-card mb-3">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Members</h2><a class="fs-13" href="{% url 'projects:members' project.id %}">Quản lý</a></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Thành viên</h2><a class="fs-13" href="{% url 'projects:members' project.id %}">Quản lý</a></div>
       <div class="tf-card-body tight">
         {% for m in members|slice:":6" %}
           <div class="list-row">
@@ -52,9 +52,9 @@
       </div>
     </div>
     <div class="tf-card">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-lightning"></i>Quick actions</h2></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-lightning"></i>Thao tác nhanh</h2></div>
       <div class="tf-card-body d-grid gap-2">
-        <a class="btn btn-light justify-content-start" href="{% url 'projects:kanban' project.id %}"><i class="bi bi-kanban"></i> Mở Kanban board</a>
+        <a class="btn btn-light justify-content-start" href="{% url 'projects:kanban' project.id %}"><i class="bi bi-kanban"></i> Mở bảng Kanban</a>
         <a class="btn btn-light justify-content-start" href="{% url 'projects:documents' project.id %}"><i class="bi bi-file-earmark-text"></i> Tài liệu dự án</a>
         <a class="btn btn-light justify-content-start" href="{% url 'projects:reports' project.id %}"><i class="bi bi-bar-chart-line"></i> Báo cáo dự án</a>
       </div>

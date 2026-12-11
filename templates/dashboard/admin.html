@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui_tags %}
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}Bảng điều khiển quản trị{% endblock %}
 {% block content %}
 <section class="welcome">
   <div>
@@ -9,7 +9,7 @@
     <p>{{ metrics.total_users }} người dùng · {{ metrics.total_projects }} dự án · {{ metrics.total_tasks }} nhiệm vụ đang được quản lý trên {{ SITE_NAME }}.</p>
   </div>
   <div class="page-actions">
-    <a class="btn btn-light" href="{% url 'dashboard:system_activity' %}"><i class="bi bi-clock-history"></i> System Activity</a>
+    <a class="btn btn-light" href="{% url 'dashboard:system_activity' %}"><i class="bi bi-clock-history"></i> Hoạt động hệ thống</a>
     <a class="btn btn-primary" href="{% url 'accounts:admin_user_create' %}"><i class="bi bi-person-plus"></i> Thêm người dùng</a>
   </div>
 </section>
@@ -50,7 +50,7 @@
 
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title">Top thành viên</h2><span class="section-sub">theo số task</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Top thành viên</h2><span class="section-sub">theo số nhiệm vụ</span></div>
       <div class="tf-card-body tight">
         {% for u in metrics.top_members %}
           <a class="list-row hoverable" href="{{ u.get_absolute_url }}">
@@ -65,7 +65,7 @@
   </div>
   <div class="col-lg-4">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title">Top dự án</h2><span class="section-sub">theo số task</span></div>
+      <div class="tf-card-head"><h2 class="section-title">Top dự án</h2><span class="section-sub">theo số nhiệm vụ</span></div>
       <div class="tf-card-body tight">
         {% for p in metrics.top_projects %}
           <a class="list-row hoverable" href="{{ p.get_absolute_url }}">

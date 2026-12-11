@@ -13,7 +13,7 @@ from notifications.models import Notification
 from notifications.services import notify, notify_users
 from projects.models import ProjectMember
 from projects.services import eligible_project_users, lock_managed_project, lock_project
-from tasks.models import Document, Task, TaskAssignment, TaskHistory
+from tasks.models import Document, Task, TaskAssignment
 from tasks.workflow import allowed_targets, initial_status, workflow_actor, workflow_configuration
 
 logger = logging.getLogger("taskflow")
@@ -144,7 +144,6 @@ def create_task(actor, project, cleaned, assignee_ids=None, warn_deadline=False)
     _validate_task_details(task)
     task.full_clean(exclude={"legacy_status", "legacy_priority"})
     task.save()
-    TaskHistory.objects.create(task=task, user=actor, new_status=task.status, note="Tạo nhiệm vụ")
     log_activity(
         actor,
         "task_created",
@@ -237,11 +236,13 @@ def update_task_status(task, new_status, actor, note="", expected_status_id=None
         raise ValidationError("Ghi chú tối đa 255 ký tự.")
     task.set_status(new_status, actor)
     task.save(update_fields=["progress", "updated_at"])
-    TaskHistory.objects.create(task=task, user=actor, old_status=old_status, new_status=new_status, note=note)
+    description = f"{actor.get_display_name()} thay đổi {task.code} từ {old_status.name} sang {new_status.name}."
+    if note:
+        description += f" Ghi chú: {note}"
     log_activity(
         actor,
         "task_status_changed",
-        f"{actor.get_display_name()} thay đổi {task.code} từ {old_status.name} sang {new_status.name}.",
+        description,
         project=task.project,
         task=task,
         old_value=old_status.name if old_status else "",

@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Department{% endblock %}
+{% block title %}Phòng ban{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}" aria-label="Trang chủ"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Department</span></nav>
-    <h1 class="page-title">Department</h1>
-    <p class="page-sub mb-0">Quản lý trưởng phòng, nhân sự và dự án phụ trách.</p>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}" aria-label="Trang chủ"><i class="bi bi-house-door"></i></a><span class="sep">/</span><span class="current">Phòng ban</span></nav>
+    <h1 class="page-title">Phòng ban</h1>
   </div>
   <div class="page-actions">
     <a class="btn btn-light" href="{% url 'accounts:admin_users' %}">Quản lý nhân sự</a>

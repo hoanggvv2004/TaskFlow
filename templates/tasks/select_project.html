@@ -4,9 +4,8 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'tasks:list' %}">Tasks</a><span class="sep">/</span><span class="current">Create Task</span></nav>
+    <nav class="breadcrumb"><a href="{% url 'dashboard:home' %}"><i class="bi bi-house-door"></i></a><span class="sep">/</span><a href="{% url 'tasks:list' %}">Nhiệm vụ</a><span class="sep">/</span><span class="current">Tạo nhiệm vụ</span></nav>
     <h1 class="page-title">Chọn dự án để tạo nhiệm vụ</h1>
-    <div class="page-sub">Nhiệm vụ luôn thuộc về một dự án. Bạn cần quyền quản lý dự án đó.</div>
   </div>
 </div>
 <div class="row g-3" data-stagger>
@@ -17,7 +16,7 @@
         <div class="flex-grow-1 min-w-0">
           <div class="fs-12 text-muted">{{ project.code }}</div>
           <strong class="d-block text-truncate">{{ project.name }}</strong>
-          <span class="fs-12 text-muted">{{ project.owner.get_display_name }} · deadline {{ project.end_date|date:"d/m/Y" }}</span>
+          <span class="fs-12 text-muted">{{ project.owner.get_display_name }} · hạn chót {{ project.end_date|date:"d/m/Y" }}</span>
         </div>
         <i class="bi bi-chevron-right text-muted"></i>
       </a>
