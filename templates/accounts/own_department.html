@@ -49,7 +49,7 @@
           {% for project in projects %}
             <a class="list-row hoverable" href="{{ project.get_absolute_url }}">
               <div class="grow"><span class="title">{{ project.name }}</span><span class="meta">{{ project.code }}</span></div>
-              {% if project.archived_at %}<span class="badge-muted">Đã lưu trữ</span>{% else %}<span class="{{ project.status.slug|badge_class }}">{{ project.status.name }}</span>{% endif %}
+              {% if project.archived_at %}<span class="badge-muted">Đã lưu trữ</span>{% else %}<span class="{{ project.status.slug|badge_class }}">{{ project.status.display_name }}</span>{% endif %}
             </a>
           {% empty %}
             <p class="text-muted my-3">Bạn chưa tham gia dự án nào thuộc phòng này.</p>

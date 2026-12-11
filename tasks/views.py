@@ -302,7 +302,7 @@ def ajax_status(request, task_id):
         {
             "success": True,
             "message": "Cập nhật trạng thái thành công.",
-            "status": {"id": task.status.id, "name": task.status.name, "slug": task.status.stage},
+            "status": {"id": task.status.id, "name": task.status.display_name, "slug": task.status.stage},
             "targets": [target.pk for target in targets],
             "progress": task.progress,
         }

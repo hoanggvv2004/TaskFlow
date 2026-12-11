@@ -13,7 +13,7 @@ from core.permissions import (
     is_department_head,
     is_project_manager_role,
 )
-from dashboard.services import admin_metrics, count_by_priority, count_by_status, completed_by_week, visible_projects, visible_tasks, workload_rows
+from dashboard.services import admin_metrics, count_by_status, completed_by_week, visible_projects, visible_tasks, workload_rows
 from projects.models import ProjectMember
 
 
@@ -40,54 +40,30 @@ def home(request):
         "tasks": tasks,
         "my_tasks": my_tasks,
         "today_tasks": [t for t in my_tasks if t.due_date == today and not t.status.is_closed],
-        "due_soon": [t for t in my_tasks if t.is_due_soon],
-        "overdue": [t for t in my_tasks if t.is_overdue],
-        "completed": [t for t in my_tasks if t.is_completed],
         "upcoming": sorted(
             [t for t in my_tasks if t.due_date and not t.status.is_closed],
             key=lambda item: item.due_date,
         )[:6],
         "stats": {
-            "total_projects": projects.count(),
             "active_projects": projects.with_current().filter(current_status_slug="active").count(),
             "total_tasks": len(tasks),
-            "completed_tasks": status.get("completed", 0),
-            "in_progress": status.get("in-progress", 0),
+            "review": status.get("review", 0),
+            "due_soon": sum(1 for t in tasks if t.is_due_soon),
             "overdue": sum(1 for t in tasks if t.is_overdue),
-            "my_projects": projects.count(),
-            "my_tasks": len(my_tasks),
+            "my_open": sum(1 for t in my_tasks if not t.status.is_closed),
             "my_today": sum(1 for t in my_tasks if t.due_date == today and not t.status.is_closed),
-            "my_due_soon": sum(1 for t in my_tasks if t.is_due_soon),
             "my_overdue": sum(1 for t in my_tasks if t.is_overdue),
             "my_completed": my_status.get("completed", 0),
         },
-        "status_chart": status,
-        "priority_chart": count_by_priority(tasks),
-        "completed_week": completed_by_week(tasks),
         "project_progress": [
             {"project": p, "progress": p.progress(), "stats": p.task_stats()} for p in projects[:6]
         ],
         "workload": workload,
-        "recent_activity": ActivityLog.objects.filter(project__in=projects).select_related("user", "project", "task")[:10],
         "is_manager": is_manager,
         "is_department_head": has_department_view and is_department_head(request.user),
         "can_create_project": can_create_project(request.user),
         "status_chart_json": json.dumps(status),
-        "priority_chart_json": json.dumps(count_by_priority(tasks)),
         "completed_week_json": json.dumps(completed_by_week(tasks)),
-        "progress_chart_json": json.dumps(
-            [{"label": p.name, "value": p.progress()} for p in projects[:6]]
-        ),
-        "workload_json": json.dumps(
-            [
-                {
-                    "label": row["user"].get_display_name(),
-                    "value": row["active"],
-                    "level": row["label"],
-                }
-                for row in workload
-            ]
-        ),
     }
     template = "dashboard/manager.html" if context["is_manager"] else "dashboard/member.html"
     return render(request, template, context)

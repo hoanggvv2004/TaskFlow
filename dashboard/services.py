@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from activity.models import ActivityLog
+from core.models import STATUS_LABELS
 from core.permissions import is_admin
 from core.utils import workload_label
 from projects.models import Project
@@ -33,13 +34,6 @@ def count_by_status(tasks):
     data = Counter()
     for task in tasks:
         data[task.status.stage] += 1
-    return data
-
-
-def count_by_priority(tasks):
-    data = Counter()
-    for task in tasks:
-        data[task.priority.slug] += 1
     return data
 
 
@@ -117,28 +111,20 @@ def admin_metrics():
     projects = Project.objects.with_current().filter(archived_at__isnull=True)
     tasks = list(Task.objects.with_current().filter(project__in=projects).select_related("project"))
     status = count_by_status(tasks)
-    month_ago = timezone.now() - timedelta(days=30)
     return {
         "total_users": users.count(),
         "total_projects": projects.count(),
         "total_tasks": len(tasks),
         "active_projects": projects.filter(current_status_slug="active").count(),
-        "completed_projects": projects.filter(current_status_slug="completed").count(),
-        "todo": status.get("todo", 0),
-        "in_progress": status.get("in-progress", 0),
-        "review": status.get("review", 0),
-        "completed": status.get("completed", 0),
         "overdue": sum(1 for t in tasks if t.is_overdue),
-        "new_users": users.filter(date_joined__gte=month_ago).count(),
         "recent_activity": ActivityLog.objects.select_related("user", "project")[:12],
-        "project_status_chart": json.dumps(list(projects.values("current_status_name").annotate(total=Count("id")))),
+        "project_status_chart": json.dumps([
+            {**row, "label": STATUS_LABELS["PROJECT"].get(row["current_status_slug"], row["current_status_name"])}
+            for row in projects.values("current_status_name", "current_status_slug").annotate(total=Count("id"))
+        ]),
         "task_status_chart": json.dumps(status),
-        "task_priority_chart": json.dumps(count_by_priority(tasks)),
         "completed_month": json.dumps(completed_by_month(tasks)),
         "top_members": User.objects.annotate(task_total=Count("task_assignments", filter=Q(
             task_assignments__task__project__in=projects, task_assignments__task__is_deleted=False,
         ))).order_by("-task_total")[:6],
-        "top_projects": projects.annotate(
-            task_total=Count("tasks", filter=Q(tasks__is_deleted=False))
-        ).order_by("-task_total")[:6],
     }

@@ -1,7 +1,7 @@
 {% load ui_tags %}
 <article class="task-card" data-task-id="{{ task.id }}" data-allowed-status="{{ task.transition_ids }}">
   <div class="task-top">
-    <span class="{{ task.priority.slug|badge_class }}">{{ task.priority.name }}</span>
+    <span class="{{ task.priority.slug|badge_class }}">{{ task.priority.display_name }}</span>
     <span class="code-tag">{{ task.code }}</span>
   </div>
   <h4><a href="{{ task.get_absolute_url }}">{{ task.title }}</a></h4>

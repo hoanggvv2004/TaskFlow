@@ -52,7 +52,7 @@ def report_data(projects, tasks, team):
         due_soon = bool(task.due_date and today <= task.due_date <= soon and not task.status.is_closed)
         reviewing = stage == Status.Stage.REVIEW
         stage_counts[stage] += 1
-        priority_counts[task.priority.name] += 1
+        priority_counts[task.priority.display_name] += 1
         type_counts[task.task_type.name if task.task_type_id else "Chưa phân loại"] += 1
         summary["total"] += 1
         summary["completed"] += task.is_completed

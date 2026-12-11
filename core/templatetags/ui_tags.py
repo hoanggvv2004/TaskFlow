@@ -135,3 +135,13 @@ def querystring_without(context, *keys):
         params.pop(key, None)
     encoded = params.urlencode()
     return encoded
+
+
+@register.filter
+def status_text(name):
+    """Dịch tên trạng thái tiếng Anh đã lưu trong log cũ sang tiếng Việt."""
+    from core.models import Status
+
+    for status in Status.objects.filter(scope=Status.Scope.TASK, name=name)[:1]:
+        return status.display_name
+    return name

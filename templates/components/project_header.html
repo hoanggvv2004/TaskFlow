@@ -15,8 +15,8 @@
     <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
       <span class="code-tag">{{ project.code }}</span>
       {% if project.archived_at %}<span class="badge-muted badge-dot">Đã lưu trữ · Chỉ xem</span>{% endif %}
-      <span class="{{ project.status.slug|badge_class }} badge-dot">{{ project.status.name }}</span>
-      <span class="{{ project.priority.slug|badge_class }}">{{ project.priority.name }}</span>
+      <span class="{{ project.status.slug|badge_class }} badge-dot">{{ project.status.display_name }}</span>
+      <span class="{{ project.priority.slug|badge_class }}">{{ project.priority.display_name }}</span>
       {% if project.category %}<span class="text-muted fs-12">· {{ project.category }}</span>{% endif %}
       {% if project.department %}<span class="badge-info"><i class="bi bi-diagram-3 me-1"></i>{{ project.department.name }}</span>{% endif %}
     </div>

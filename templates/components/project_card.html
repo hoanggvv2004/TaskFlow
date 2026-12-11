@@ -9,9 +9,9 @@
     {% if project.archived_at %}
       <span class="status-float badge-muted badge-dot">Đã lưu trữ</span>
     {% else %}
-      <span class="status-float {{ project.status.slug|badge_class }} badge-dot">{{ project.status.name }}</span>
+      <span class="status-float {{ project.status.slug|badge_class }} badge-dot">{{ project.status.display_name }}</span>
     {% endif %}
-    <span class="priority-float {{ project.priority.slug|badge_class }}">{{ project.priority.name }}</span>
+    <span class="priority-float {{ project.priority.slug|badge_class }}">{{ project.priority.display_name }}</span>
   </div>
   <div class="project-body">
     <div class="eyebrow"><span>{{ project.category|default:"Dự án" }}</span><span class="code-tag">{{ project.code }}</span></div>

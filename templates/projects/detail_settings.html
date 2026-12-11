@@ -12,8 +12,8 @@
         <div class="kv"><span>Tên dự án</span><strong>{{ project.name }}</strong></div>
         <div class="kv"><span>Mã</span><strong class="code-tag">{{ project.code }}</strong></div>
         <div class="kv"><span>Danh mục</span><strong>{{ project.category|default:"—" }}</strong></div>
-        <div class="kv"><span>Trạng thái</span><span class="{{ project.status.slug|badge_class }} badge-dot">{{ project.status.name }}</span></div>
-        <div class="kv"><span>Ưu tiên</span><span class="{{ project.priority.slug|badge_class }}">{{ project.priority.name }}</span></div>
+        <div class="kv"><span>Trạng thái</span><span class="{{ project.status.slug|badge_class }} badge-dot">{{ project.status.display_name }}</span></div>
+        <div class="kv"><span>Ưu tiên</span><span class="{{ project.priority.slug|badge_class }}">{{ project.priority.display_name }}</span></div>
         <div class="kv"><span>Thời gian</span><strong>{{ project.start_date|date:"d/m/Y" }} → {{ project.end_date|date:"d/m/Y" }}</strong></div>
         <div class="kv"><span>Chủ dự án</span><strong class="d-flex align-items-center gap-2">{% user_avatar project.owner 22 %}{{ project.owner.get_display_name }}</strong></div>
       </div>

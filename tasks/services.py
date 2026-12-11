@@ -236,7 +236,7 @@ def update_task_status(task, new_status, actor, note="", expected_status_id=None
         raise ValidationError("Ghi chú tối đa 255 ký tự.")
     task.set_status(new_status, actor)
     task.save(update_fields=["progress", "updated_at"])
-    description = f"{actor.get_display_name()} thay đổi {task.code} từ {old_status.name} sang {new_status.name}."
+    description = f"{actor.get_display_name()} thay đổi {task.code} từ {old_status.display_name} sang {new_status.display_name}."
     if note:
         description += f" Ghi chú: {note}"
     log_activity(
@@ -245,8 +245,8 @@ def update_task_status(task, new_status, actor, note="", expected_status_id=None
         description,
         project=task.project,
         task=task,
-        old_value=old_status.name if old_status else "",
-        new_value=new_status.name,
+        old_value=old_status.display_name if old_status else "",
+        new_value=new_status.display_name,
     )
     if new_status.is_completed:
         notify_users(
@@ -268,7 +268,7 @@ def update_task_status(task, new_status, actor, note="", expected_status_id=None
             recipients,
             Notification.Type.TASK_UPDATED,
             "Cập nhật trạng thái nhiệm vụ",
-            f"{task.code} chuyển sang {new_status.name}.",
+            f"{task.code} chuyển sang {new_status.display_name}.",
             task.get_absolute_url(),
             exclude_user=actor,
         )

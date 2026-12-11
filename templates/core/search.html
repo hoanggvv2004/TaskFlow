@@ -21,7 +21,7 @@
           <a class="list-row hoverable" href="{{ p.get_absolute_url }}">
             <div class="stat-icon tone-primary" style="width:32px;height:32px;font-size:14px"><i class="bi bi-folder2"></i></div>
             <div class="grow"><span class="title">{{ p.name }}</span><span class="meta">{{ p.code }} · {{ p.owner.get_display_name }}</span></div>
-            <span class="{{ p.status.slug|badge_class }} badge-dot">{{ p.status.name }}</span>
+            <span class="{{ p.status.slug|badge_class }} badge-dot">{{ p.status.display_name }}</span>
           </a>
         {% empty %}<p class="text-muted fs-13 py-2 mb-0">Không có dự án phù hợp.</p>{% endfor %}
       </div>
@@ -34,7 +34,7 @@
         {% for t in tasks %}
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
             <div class="grow"><span class="title">{{ t.title }}</span><span class="meta">{{ t.code }} · {{ t.project.name }}</span></div>
-            <span class="{{ t.status.stage|badge_class }} badge-dot">{{ t.status.name }}</span>
+            <span class="{{ t.status.stage|badge_class }} badge-dot">{{ t.status.display_name }}</span>
           </a>
         {% empty %}<p class="text-muted fs-13 py-2 mb-0">Không có nhiệm vụ phù hợp.</p>{% endfor %}
       </div>

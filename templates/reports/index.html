@@ -58,8 +58,8 @@
           <tr>
             <td><a href="{{ task.get_absolute_url }}">{{ task.title }}</a><div class="text-muted small">{{ task.code }}{% if task.task_type %} · {{ task.task_type.name }}{% endif %}</div></td>
             {% if not project %}<td><a href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a></td>{% endif %}
-            <td><span class="{{ task.status.stage|badge_class }}">{{ task.status.name }}</span></td>
-            <td><span class="{{ task.priority.slug|badge_class }}">{{ task.priority.name }}</span></td>
+            <td><span class="{{ task.status.stage|badge_class }}">{{ task.status.display_name }}</span></td>
+            <td><span class="{{ task.priority.slug|badge_class }}">{{ task.priority.display_name }}</span></td>
             {% if team %}<td>{% for person in task.assignees.all %}{{ person.get_display_name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">Chưa giao</span>{% endfor %}</td>{% endif %}
             <td class="{% if task.is_overdue %}text-danger fw-semibold{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</td>
           </tr>

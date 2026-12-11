@@ -14,8 +14,8 @@
       </nav>
       <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
         <span class="code-tag">{{ task.code }}</span>
-        <span id="statusBadge" class="{{ task.status.stage|badge_class }} badge-dot">{{ task.status.name }}</span>
-        <span class="{{ task.priority.slug|badge_class }}">{{ task.priority.name }}</span>
+        <span id="statusBadge" class="{{ task.status.stage|badge_class }} badge-dot">{{ task.status.display_name }}</span>
+        <span class="{{ task.priority.slug|badge_class }}">{{ task.priority.display_name }}</span>
         {% if task.task_type %}<span class="badge-muted">{{ task.task_type.name }}</span>{% endif %}
         {% if task.project.archived_at %}<span class="badge-muted">Dự án lưu trữ · Chỉ xem</span>{% endif %}
         {% if task.is_overdue %}<span class="badge-danger"><i class="bi bi-exclamation-circle"></i>Quá hạn</span>{% elif task.is_due_soon %}<span class="badge-medium"><i class="bi bi-alarm"></i>Sắp đến hạn</span>{% endif %}
@@ -140,7 +140,7 @@
         <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-sliders"></i>Trạng thái & tiến độ</h2></div>
         <div class="tf-card-body">
           <div class="form-label">Trạng thái</div>
-          <div class="mb-2"><span class="{{ task.status.stage|badge_class }} badge-dot">{{ task.status.name }}</span></div>
+          <div class="mb-2"><span class="{{ task.status.stage|badge_class }} badge-dot">{{ task.status.display_name }}</span></div>
           {% if statuses %}
           <form id="statusForm" method="post" action="{% url 'tasks:ajax_status' task.id %}">
             {% csrf_token %}
@@ -148,7 +148,7 @@
             <label class="form-label" for="nextStatus">Chuyển sang</label>
             <select class="form-select" id="nextStatus" name="status_id" required>
               <option value="">Chọn trạng thái</option>
-              {% for s in statuses %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+              {% for s in statuses %}<option value="{{ s.id }}">{{ s.display_name }}</option>{% endfor %}
             </select>
             <label class="form-label mt-2" for="transitionNote">Ghi chú</label>
             <input class="form-control" id="transitionNote" name="note" maxlength="255" placeholder="Nêu lý do hoặc nội dung cần làm lại">
@@ -191,7 +191,7 @@
                 {% if h.action == "task_created" %}
                 <div class="text">Tạo nhiệm vụ</div>
                 {% else %}
-                <div class="text"><span class="text-muted">{{ h.old_value|default:"—" }}</span> <i class="bi bi-arrow-right mx-1 fs-12"></i> <b>{{ h.new_value }}</b></div>
+                <div class="text"><span class="text-muted">{{ h.old_value|status_text|default:"—" }}</span> <i class="bi bi-arrow-right mx-1 fs-12"></i> <b>{{ h.new_value|status_text }}</b></div>
                 {% endif %}
                 {% if h.note %}<div class="small text-muted">{{ h.note }}</div>{% endif %}
               </div>

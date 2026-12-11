@@ -15,12 +15,9 @@
 </section>
 
 <div class="row g-3 mb-4" data-stagger>
-  <div class="col-6 col-xl-2">{% include "components/stat_card.html" with label="My Projects" value=stats.my_projects icon="bi-folder2" tone="tone-primary" %}</div>
-  <div class="col-6 col-xl-2">{% include "components/stat_card.html" with label="My Tasks" value=stats.my_tasks icon="bi-check2-square" tone="tone-violet" %}</div>
-  <div class="col-6 col-xl-2">{% include "components/stat_card.html" with label="Tasks Today" value=stats.my_today icon="bi-sun" tone="tone-info" %}</div>
-  <div class="col-6 col-xl-2">{% include "components/stat_card.html" with label="Due Soon" value=stats.my_due_soon icon="bi-alarm" tone="tone-warning" %}</div>
-  <div class="col-6 col-xl-2">{% include "components/stat_card.html" with label="Overdue" value=stats.my_overdue icon="bi-exclamation-triangle" tone="tone-danger" %}</div>
-  <div class="col-6 col-xl-2">{% include "components/stat_card.html" with label="Completed" value=stats.my_completed icon="bi-check2-circle" tone="tone-success" %}</div>
+  <div class="col-md-4">{% include "components/stat_card.html" with label="Đang thực hiện" value=stats.my_open icon="bi-arrow-repeat" tone="tone-primary" %}</div>
+  <div class="col-md-4">{% include "components/stat_card.html" with label="Quá hạn" value=stats.my_overdue icon="bi-exclamation-triangle" tone="tone-danger" %}</div>
+  <div class="col-md-4">{% include "components/stat_card.html" with label="Đã hoàn thành" value=stats.my_completed icon="bi-check2-circle" tone="tone-success" %}</div>
 </div>
 
 <div class="row g-3" data-stagger>
@@ -32,8 +29,8 @@
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
             <span class="dot" style="background:var(--primary)"></span>
             <div class="grow"><span class="title">{{ t.title }}</span><span class="meta">{{ t.code }} · {{ t.project.name }}</span></div>
-            <span class="{{ t.priority.slug|badge_class }}">{{ t.priority.name }}</span>
-            <span class="{{ t.status.stage|badge_class }}">{{ t.status.name }}</span>
+            <span class="{{ t.priority.slug|badge_class }}">{{ t.priority.display_name }}</span>
+            <span class="{{ t.status.stage|badge_class }}">{{ t.status.display_name }}</span>
           </a>
         {% empty %}
           <div class="empty-state py-4"><div class="empty-icon"><i class="bi bi-cup-hot"></i></div><h3>Hôm nay không có nhiệm vụ đến hạn</h3><p class="mb-0">Bạn có thể xem các hạn chót sắp tới bên cạnh.</p></div>
@@ -59,7 +56,7 @@
     </div>
   </div>
 
-  <div class="col-lg-7">
+  <div class="col-12">
     <div class="tf-card h-100">
       <div class="tf-card-head"><h2 class="section-title">Dự án của tôi</h2><a class="fs-13" href="{% url 'projects:list' %}">Xem tất cả</a></div>
       <div class="tf-card-body tight">
@@ -71,24 +68,12 @@
               <span class="title">{{ p.name }}</span>
               <div class="progress-row mt-1"><div class="progress-thin xs {{ stats.progress|progress_tone }}"><div data-width="{{ stats.progress }}" style="width:0"></div></div><span class="pct">{{ stats.progress }}%</span></div>
             </div>
-            <span class="{{ p.status.slug|badge_class }} badge-dot">{{ p.status.name }}</span>
+            <span class="{{ p.status.slug|badge_class }} badge-dot">{{ p.status.display_name }}</span>
           </a>
           {% endwith %}
         {% empty %}
           <div class="empty-state py-4"><div class="empty-icon"><i class="bi bi-folder2-open"></i></div><h3>Bạn chưa có dự án nào</h3><p class="mb-0">Khi quản lý thêm bạn vào dự án, danh sách sẽ hiện ở đây.</p></div>
         {% endfor %}
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-5">
-    <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title">Hoạt động gần đây</h2><a class="fs-13" href="{% url 'activity:list' %}">Tất cả</a></div>
-      <div class="tf-card-body">
-        <div class="timeline">
-          {% for log in recent_activity %}
-            <div class="timeline-item"><div class="time">{{ log.created_at|date:"H:i · d/m" }}</div><div class="text">{{ log.description }}</div></div>
-          {% empty %}<p class="text-muted mb-0">Chưa có hoạt động.</p>{% endfor %}
-        </div>
       </div>
     </div>
   </div>

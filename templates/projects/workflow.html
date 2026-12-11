@@ -57,7 +57,7 @@
         {% if custom_statuses %}
           <ul class="list-unstyled mb-0 mt-3">
             {% for status in custom_statuses %}
-            <li class="border-top py-2"><a href="?status={{ status.pk }}#task-statuses">{{ status.name }}</a> <small class="text-muted">· {{ status.get_stage_display }}</small></li>
+            <li class="border-top py-2"><a href="?status={{ status.pk }}#task-statuses">{{ status.display_name }}</a> <small class="text-muted">· {{ status.get_stage_display }}</small></li>
             {% endfor %}
           </ul>
         {% endif %}

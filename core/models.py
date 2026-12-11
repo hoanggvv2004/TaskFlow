@@ -55,6 +55,26 @@ class SoftDeleteModel(models.Model):
         self.save(update_fields=["is_deleted", "deleted_at"])
 
 
+# Tên hiển thị tiếng Việt cho các trạng thái / ưu tiên mặc định (CSDL vẫn lưu tiếng Anh).
+STATUS_LABELS = {
+    "PROJECT": {
+        "planning": "Lên kế hoạch",
+        "active": "Đang hoạt động",
+        "on-hold": "Tạm dừng",
+        "completed": "Hoàn thành",
+        "cancelled": "Đã hủy",
+    },
+    "TASK": {
+        "todo": "Mới",
+        "in-progress": "Đang làm",
+        "review": "Chờ duyệt",
+        "completed": "Đã duyệt",
+        "blocked": "Bị chặn",
+    },
+}
+PRIORITY_LABELS = {"low": "Thấp", "medium": "Trung bình", "high": "Cao", "urgent": "Khẩn cấp"}
+
+
 class Status(models.Model):
     class Scope(models.TextChoices):
         PROJECT = "PROJECT", "Dự án"
@@ -91,7 +111,11 @@ class Status(models.Model):
         ]
 
     def __str__(self):
-        return self.name
+        return self.display_name
+
+    @property
+    def display_name(self):
+        return STATUS_LABELS.get(self.scope, {}).get(self.slug, self.name)
 
     @property
     def is_completed(self):
@@ -120,4 +144,8 @@ class Priority(models.Model):
         ]
 
     def __str__(self):
-        return self.name
+        return self.display_name
+
+    @property
+    def display_name(self):
+        return PRIORITY_LABELS.get(self.slug, self.name)

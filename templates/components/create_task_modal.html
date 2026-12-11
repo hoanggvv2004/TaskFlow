@@ -29,7 +29,7 @@
             <label class="form-label">Ưu tiên</label>
             <select class="form-select" name="priority_id">
               {% for item in quick_priorities %}
-                <option value="{{ item.id }}" {% if item.slug == 'medium' %}selected{% endif %}>{{ item.name }}</option>
+                <option value="{{ item.id }}" {% if item.slug == 'medium' %}selected{% endif %}>{{ item.display_name }}</option>
               {% endfor %}
             </select>
           </div>

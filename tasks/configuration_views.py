@@ -72,7 +72,7 @@ def project_workflow(request, project_id):
                     status.slug = f"custom-{uuid4().hex}"
                     status.save()
                     messages.success(request, "Đã tạo cột. Chọn cột và thêm luật chuyển để đưa vào luồng.")
-                log_activity(request.user, "task_status_configured", f"Cập nhật cột {status.name}.", project=project)
+                log_activity(request.user, "task_status_configured", f"Cập nhật cột {status.display_name}.", project=project)
                 return redirect("projects:workflow", project_id=project.pk)
 
     if action == "type" and type_form.is_valid():

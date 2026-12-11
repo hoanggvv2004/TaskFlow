@@ -92,7 +92,7 @@ def reports_home(request, project_id=None):
                          r["overdue"], r["estimated_hours"]) for r in report["member_rows"]]
             return export_excel(rows, headers, f"taskflow-{export}.xlsx")
         headers = ["Mã", "Nhiệm vụ", "Dự án", "Trạng thái", "Độ ưu tiên", "Hạn", "Tiến độ"]
-        rows = [(t.code, t.title, t.project.code, t.status.name, t.priority.name,
+        rows = [(t.code, t.title, t.project.code, t.status.display_name, t.priority.display_name,
                  t.due_date.isoformat() if t.due_date else "", t.progress) for t in queue]
         if export == "excel":
             return export_excel(rows, headers, "taskflow-tasks.xlsx")
