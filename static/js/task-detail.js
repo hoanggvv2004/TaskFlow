@@ -116,30 +116,30 @@
     });
   }
 
-  /* ---------- Checklist ---------- */
-  const checklist = document.getElementById("checklist");
-  const checkForm = document.getElementById("checklistForm");
+  /* ---------- Subtask ---------- */
+  const subtask = document.getElementById("subtask");
+  const checkForm = document.getElementById("subtaskForm");
   const checkSummary = document.getElementById("checkSummary");
   const checkBar = document.getElementById("checkBar");
 
-  const refreshChecklistSummary = () => {
-    if (!checklist) return;
-    const boxes = checklist.querySelectorAll("input[type=checkbox]");
+  const refreshSubtaskSummary = () => {
+    if (!subtask) return;
+    const boxes = subtask.querySelectorAll("input[type=checkbox]");
     const done = [...boxes].filter((b) => b.checked).length;
     if (checkSummary) checkSummary.textContent = `${done}/${boxes.length} hoàn thành`;
     if (checkBar) checkBar.style.width = (boxes.length ? Math.round((done / boxes.length) * 100) : 0) + "%";
   };
 
-  checklist?.addEventListener("change", async (event) => {
+  subtask?.addEventListener("change", async (event) => {
     const box = event.target.closest("[data-toggle-check]");
     if (!box) return;
     const button = box.closest(".check-row").querySelector("[data-delete-check]");
     box.disabled = true;
     if (button) button.disabled = true;
     try {
-      const data = await window.taskflow.post(`/tasks/checklist/${box.dataset.toggleCheck}/toggle/`, new FormData());
+      const data = await window.taskflow.post(`/tasks/subtask/${box.dataset.toggleCheck}/toggle/`, new FormData());
       box.checked = data.is_completed;
-      refreshChecklistSummary();
+      refreshSubtaskSummary();
     } catch (err) {
       box.checked = !box.checked;
       window.taskflow.toast(err.message, "error");
@@ -149,7 +149,7 @@
     }
   });
 
-  checklist?.addEventListener("click", async (event) => {
+  subtask?.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-delete-check]");
     if (!button || button.disabled) return;
     const row = button.closest(".check-row");
@@ -158,19 +158,19 @@
     box.disabled = true;
     try {
       const confirmed = window.Swal ? (await window.Swal.fire({
-        title: "Xóa hạng mục checklist?",
+        title: "Xóa hạng mục subtask?",
         icon: "warning",
         showCancelButton: true,
         confirmButtonText: "Xóa",
         cancelButtonText: "Hủy",
         confirmButtonColor: "#EF4444",
         reverseButtons: true,
-      })).isConfirmed : window.confirm("Xóa hạng mục checklist này?");
+      })).isConfirmed : window.confirm("Xóa hạng mục subtask này?");
       if (!confirmed) return;
       const data = await window.taskflow.post(button.dataset.deleteCheck, new FormData());
       const adjacent = row.nextElementSibling || row.previousElementSibling;
       row.remove();
-      refreshChecklistSummary();
+      refreshSubtaskSummary();
       (adjacent?.querySelector("[data-delete-check]") || checkForm?.querySelector("[name=title]"))?.focus();
       window.taskflow.toast(data.message);
     } catch (err) {
@@ -180,7 +180,7 @@
       button.disabled = false;
     }
   });
-  refreshChecklistSummary();
+  refreshSubtaskSummary();
 
   if (checkForm) {
     checkForm.addEventListener("submit", async (e) => {
@@ -188,10 +188,10 @@
       const input = checkForm.querySelector("input[name=title]");
       if (!input.value.trim()) return input.focus();
       try {
-        const data = await window.taskflow.post(`/tasks/${taskId}/checklist/`, new FormData(checkForm));
-        checklist.insertAdjacentHTML("beforeend", data.html);
+        const data = await window.taskflow.post(`/tasks/${taskId}/subtask/`, new FormData(checkForm));
+        subtask.insertAdjacentHTML("beforeend", data.html);
         checkForm.reset();
-        refreshChecklistSummary();
+        refreshSubtaskSummary();
       } catch (err) {
         window.taskflow.toast(err.message, "error");
       }

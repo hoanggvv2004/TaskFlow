@@ -182,7 +182,7 @@
   window.addEventListener("beforeunload", startProgress);
   document.addEventListener("submit", (e) => {
     const form = e.target;
-    if (form.hasAttribute("data-ajax") || form.id === "commentForm" || form.id === "checklistForm" || form.id === "attachmentForm") return;
+    if (form.hasAttribute("data-ajax") || form.id === "commentForm" || form.id === "subtaskForm" || form.id === "attachmentForm") return;
     const btn = form.querySelector("button[type=submit], button:not([type])");
     if (btn && !btn.classList.contains("is-loading")) {
       btn.classList.add("is-loading");

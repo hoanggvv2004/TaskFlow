@@ -79,7 +79,7 @@ def can_manage_task(user, task):
     return can_manage_project(user, task.project)
 
 
-def can_manage_checklist(user, task):
+def can_manage_subtask(user, task):
     return can_manage_task(user, task)
 
 

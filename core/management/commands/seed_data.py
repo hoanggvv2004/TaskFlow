@@ -24,7 +24,7 @@ from tasks.models import (
     Document,
     Task,
     TaskAssignment,
-    TaskChecklist,
+    SubTask,
     TaskComment,
     TaskWorkflow,
 )
@@ -211,7 +211,7 @@ class Command(BaseCommand):
 
         Document.objects.all().delete()
         TaskComment.objects.all().delete()
-        TaskChecklist.objects.all().delete()
+        SubTask.objects.all().delete()
         TaskAssignment.objects.all().delete()
         QuerySet.delete(Task.all_objects.all())
         TaskWorkflow.objects.all().delete()
@@ -353,7 +353,7 @@ class Command(BaseCommand):
             "Cần bổ sung constraint unique trước khi merge.",
             "Deadline hơi gấp, đề xuất dời sang cuối tuần.",
             "Đã đẩy bản nháp lên môi trường staging.",
-            "Checklist còn thiếu bước kiểm thử phân quyền.",
+            "Subtask còn thiếu bước kiểm thử phân quyền.",
         ]
         for project in projects:
             members = list(project.members.select_related("user"))
@@ -405,12 +405,12 @@ class Command(BaseCommand):
                         project=project,
                         task=task,
                     )
-                TaskChecklist.objects.bulk_create(
+                SubTask.objects.bulk_create(
                     [
-                        TaskChecklist(task=task, title="Phân tích yêu cầu", is_completed=True, created_by=owner),
-                        TaskChecklist(task=task, title="Thiết kế database", is_completed=status.slug != "todo", created_by=owner),
-                        TaskChecklist(task=task, title="Xây dựng API", is_completed=status.slug == "completed", created_by=owner),
-                        TaskChecklist(task=task, title="Testing", is_completed=status.slug == "completed", created_by=owner),
+                        SubTask(task=task, title="Phân tích yêu cầu", is_completed=True, created_by=owner),
+                        SubTask(task=task, title="Thiết kế database", is_completed=status.slug != "todo", created_by=owner),
+                        SubTask(task=task, title="Xây dựng API", is_completed=status.slug == "completed", created_by=owner),
+                        SubTask(task=task, title="Testing", is_completed=status.slug == "completed", created_by=owner),
                     ]
                 )
                 if index % 2 == 0:

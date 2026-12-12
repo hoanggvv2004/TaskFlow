@@ -65,7 +65,7 @@
     "tasks_document",
     "tasks_task",
     "tasks_taskassignment",
-    "tasks_taskchecklist",
+    "tasks_subtask",
     "tasks_taskcomment",
     "tasks_taskhistory",
     "tasks_taskimport",

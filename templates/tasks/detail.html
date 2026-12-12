@@ -47,13 +47,13 @@
         </div>
         <div class="tf-card-body">
           <div class="check-summary"><div class="progress-thin success"><div id="checkBar" style="width:0"></div></div></div>
-          <div id="checklist">
-            {% for item in task.checklist_items.all %}
-              {% include "tasks/checklist_item.html" with can_update=can_update can_manage_checklist=can_manage_checklist %}
+          <div id="subtask">
+            {% for item in task.subtasks.all %}
+              {% include "tasks/subtask_item.html" with can_update=can_update can_manage_subtask=can_manage_subtask %}
             {% endfor %}
           </div>
-          {% if can_manage_checklist %}
-          <form id="checklistForm" class="d-flex gap-2 mt-3">
+          {% if can_manage_subtask %}
+          <form id="subtaskForm" class="d-flex gap-2 mt-3">
             {% csrf_token %}
             <input class="form-control" name="title" placeholder="Thêm hạng mục mới..." autocomplete="off">
             <button class="btn btn-light" type="submit"><i class="bi bi-plus-lg"></i> Thêm</button>
@@ -206,5 +206,5 @@
 </div>
 {% endblock %}
 {% block extra_js %}
-<script src="/static/js/task-detail.js"></script>
+<script src="/static/js/task-detail.js?v=subtask1"></script>
 {% endblock %}

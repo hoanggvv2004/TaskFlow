@@ -261,7 +261,7 @@ class ProjectPermissionTests(TestCase):
         self.assertNotContains(self.client.get(reverse("projects:list")), self.project.name)
         self.assertContains(self.client.get(reverse("projects:list"), {"lifecycle": "archived"}), self.project.name)
         self.assertEqual(self.client.get(reverse("tasks:edit", args=[task.pk])).status_code, 403)
-        self.assertEqual(self.client.post(reverse("tasks:ajax_checklist_add", args=[task.pk]), {"title": "Bị chặn"}).status_code, 403)
+        self.assertEqual(self.client.post(reverse("tasks:ajax_subtask_add", args=[task.pk]), {"title": "Bị chặn"}).status_code, 403)
         self.client.post(reverse("projects:restore", args=[self.project.pk]))
         self.project.refresh_from_db()
         self.assertIsNone(self.project.archived_at)

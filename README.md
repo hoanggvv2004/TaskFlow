@@ -73,7 +73,7 @@ Cũng có thể đăng nhập bằng username: `admin`, `lan.pham`, `member`.
 - Phân quyền trong dự án: Owner, Manager, Member, Viewer
 - Chỉnh sửa dự án, quản lý thành viên và giao việc cho nhiều người
 - Kanban kéo thả theo luật chuyển trạng thái của từng dự án
-- Comment, checklist, tài liệu
+- Comment, subtask, tài liệu
 - Thông báo, activity log, calendar, báo cáo Excel/CSV/PDF
 - Dashboard riêng cho Admin / Manager / Member
 - Tìm kiếm, lọc, phân trang, dark mode
