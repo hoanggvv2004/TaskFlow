@@ -470,8 +470,8 @@ class TaskComment(TimeStampedModel):
         return f"Comment #{self.pk} on {self.task.code}"
 
 
-class TaskChecklist(models.Model):
-    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="checklist_items")
+class SubTask(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="subtasks")
     title = models.CharField(max_length=255)
     is_completed = models.BooleanField(default=False)
     sort_order = models.PositiveIntegerField(default=0)
@@ -479,7 +479,7 @@ class TaskChecklist(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name="created_checklist_items",
+        related_name="created_subtasks",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

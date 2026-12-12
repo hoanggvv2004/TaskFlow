@@ -20,10 +20,10 @@ urlpatterns = [
     path("<int:task_id>/delete/", views.task_delete, name="delete"),
     path("<int:task_id>/status/", views.ajax_status, name="ajax_status"),
     path("<int:task_id>/comments/", views.ajax_comment_add, name="ajax_comment_add"),
-    path("<int:task_id>/checklist/", views.ajax_checklist_add, name="ajax_checklist_add"),
+    path("<int:task_id>/subtask/", views.ajax_subtask_add, name="ajax_subtask_add"),
     path("<int:task_id>/attachments/", views.ajax_document_upload, name="ajax_document_upload"),
     path("comments/<int:comment_id>/edit/", views.ajax_comment_edit, name="ajax_comment_edit"),
     path("comments/<int:comment_id>/delete/", views.ajax_comment_delete, name="ajax_comment_delete"),
-    path("checklist/<int:item_id>/toggle/", views.ajax_checklist_toggle, name="ajax_checklist_toggle"),
-    path("checklist/<int:item_id>/delete/", views.ajax_checklist_delete, name="ajax_checklist_delete"),
+    path("subtask/<int:item_id>/toggle/", views.ajax_subtask_toggle, name="ajax_subtask_toggle"),
+    path("subtask/<int:item_id>/delete/", views.ajax_subtask_delete, name="ajax_subtask_delete"),
 ]

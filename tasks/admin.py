@@ -6,7 +6,7 @@ from tasks.models import (
     Document,
     Task,
     TaskAssignment,
-    TaskChecklist,
+    SubTask,
     TaskComment,
     TaskPriority,
     TaskStatus,
@@ -62,8 +62,8 @@ class TaskCommentAdmin(ReadOnlyAdmin):
     list_display = ("task", "user", "created_at")
 
 
-@admin.register(TaskChecklist)
-class TaskChecklistAdmin(ReadOnlyAdmin):
+@admin.register(SubTask)
+class SubTaskAdmin(ReadOnlyAdmin):
     list_display = ("task", "title", "is_completed")
 
 

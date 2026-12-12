@@ -19,7 +19,7 @@ from tasks.forms import QuickTaskForm, TaskForm
 from tasks.models import (
     Task,
     TaskAssignment,
-    TaskChecklist,
+    SubTask,
     TaskComment,
     TaskImport,
     TaskPriority,
@@ -679,61 +679,61 @@ class TaskWorkflowTests(TestCase):
         self.task.refresh_from_db()
         self.assertEqual(self.task.status.slug, "in-progress")
 
-    def test_manager_can_delete_individual_checklist_item(self):
+    def test_manager_can_delete_individual_subtask_item(self):
         self.client.force_login(self.manager)
-        keep = TaskChecklist.objects.create(task=self.task, title="Giữ hạng mục này", is_completed=True)
-        response = self.client.post(reverse("tasks:ajax_checklist_add", args=[self.task.pk]), {"title": "Mục cần xóa"})
+        keep = SubTask.objects.create(task=self.task, title="Giữ hạng mục này", is_completed=True)
+        response = self.client.post(reverse("tasks:ajax_subtask_add", args=[self.task.pk]), {"title": "Mục cần xóa"})
         item_id = response.json()["id"]
-        url = reverse("tasks:ajax_checklist_delete", args=[item_id])
+        url = reverse("tasks:ajax_subtask_delete", args=[item_id])
         self.assertIn(url, response.json()["html"])
         self.assertEqual(self.client.get(url).status_code, 405)
         self.assertTrue(self.client.post(url).json()["success"])
-        self.assertFalse(TaskChecklist.objects.filter(pk=item_id).exists())
-        self.assertTrue(TaskChecklist.objects.filter(pk=keep.pk, is_completed=True).exists())
+        self.assertFalse(SubTask.objects.filter(pk=item_id).exists())
+        self.assertTrue(SubTask.objects.filter(pk=keep.pk, is_completed=True).exists())
 
-    def test_member_cannot_add_checklist(self):
+    def test_member_cannot_add_subtask(self):
         self.client.force_login(self.member)
         response = self.client.post(
-            reverse("tasks:ajax_checklist_add", args=[self.task.pk]),
+            reverse("tasks:ajax_subtask_add", args=[self.task.pk]),
             {"title": "Không được thêm"},
         )
         self.assertEqual(response.status_code, 403)
-        self.assertFalse(TaskChecklist.objects.filter(task=self.task).exists())
+        self.assertFalse(SubTask.objects.filter(task=self.task).exists())
 
-    def test_member_cannot_delete_checklist(self):
-        item = TaskChecklist.objects.create(task=self.task, title="Không được xóa")
+    def test_member_cannot_delete_subtask(self):
+        item = SubTask.objects.create(task=self.task, title="Không được xóa")
         self.client.force_login(self.member)
-        response = self.client.post(reverse("tasks:ajax_checklist_delete", args=[item.pk]))
+        response = self.client.post(reverse("tasks:ajax_subtask_delete", args=[item.pk]))
         self.assertEqual(response.status_code, 403)
-        self.assertTrue(TaskChecklist.objects.filter(pk=item.pk).exists())
+        self.assertTrue(SubTask.objects.filter(pk=item.pk).exists())
 
-    def test_member_can_toggle_checklist(self):
-        item = TaskChecklist.objects.create(task=self.task, title="Có thể tích")
+    def test_member_can_toggle_subtask(self):
+        item = SubTask.objects.create(task=self.task, title="Có thể tích")
         self.client.force_login(self.member)
-        response = self.client.post(reverse("tasks:ajax_checklist_toggle", args=[item.pk]))
+        response = self.client.post(reverse("tasks:ajax_subtask_toggle", args=[item.pk]))
         self.assertEqual(response.status_code, 200)
         item.refresh_from_db()
         self.assertTrue(item.is_completed)
 
-    def test_checklist_controls_are_limited_to_project_managers(self):
-        item = TaskChecklist.objects.create(task=self.task, title="Hạng mục")
-        checklist_form = "id=\"checklistForm\""
-        delete_url = reverse("tasks:ajax_checklist_delete", args=[item.pk])
+    def test_subtask_controls_are_limited_to_project_managers(self):
+        item = SubTask.objects.create(task=self.task, title="Hạng mục")
+        subtask_form = "id=\"subtaskForm\""
+        delete_url = reverse("tasks:ajax_subtask_delete", args=[item.pk])
 
         self.client.force_login(self.member)
         member_response = self.client.get(self.task.get_absolute_url())
-        self.assertNotContains(member_response, checklist_form)
+        self.assertNotContains(member_response, subtask_form)
         self.assertNotContains(member_response, delete_url)
 
         self.client.force_login(self.manager)
         manager_response = self.client.get(self.task.get_absolute_url())
-        self.assertContains(manager_response, checklist_form)
+        self.assertContains(manager_response, subtask_form)
         self.assertContains(manager_response, delete_url)
 
-    def test_checklist_delete_requires_write_access_to_task(self):
+    def test_subtask_delete_requires_write_access_to_task(self):
         add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.manager)
-        item = TaskChecklist.objects.create(task=self.task, title="Không xóa")
-        url = reverse("tasks:ajax_checklist_delete", args=[item.pk])
+        item = SubTask.objects.create(task=self.task, title="Không xóa")
+        url = reverse("tasks:ajax_subtask_delete", args=[item.pk])
         self.client.force_login(self.outsider)
         self.assertNotContains(self.client.get(self.task.get_absolute_url()), url)
         self.assertEqual(self.client.post(url).status_code, 403)
@@ -741,7 +741,7 @@ class TaskWorkflowTests(TestCase):
         self.client.post(reverse("projects:archive", args=[self.project.pk]))
         self.assertNotContains(self.client.get(self.task.get_absolute_url()), url)
         self.assertEqual(self.client.post(url).status_code, 403)
-        self.assertTrue(TaskChecklist.objects.filter(pk=item.pk).exists())
+        self.assertTrue(SubTask.objects.filter(pk=item.pk).exists())
 
     def test_comment_creates_record(self):
         comment = add_comment(self.task, self.member, "Đã bắt đầu triển khai.")

@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from core.permissions import (
     can_comment_task,
-    can_manage_checklist,
+    can_manage_subtask,
     can_manage_project,
     can_update_task,
     can_view_project,
@@ -28,8 +28,8 @@ from core.models import Priority, Status
 from core.utils import safe_int
 from projects.models import Project
 from projects.services import lock_project
-from tasks.forms import ChecklistForm, CommentForm, QuickTaskForm, TaskForm
-from tasks.models import CLOSED_STAGES, Document, Task, TaskAssignment, TaskChecklist, TaskComment
+from tasks.forms import SubtaskForm, CommentForm, QuickTaskForm, TaskForm
+from tasks.models import CLOSED_STAGES, Document, Task, TaskAssignment, SubTask, TaskComment
 from tasks.services import add_comment, create_task, delete_task, edit_task, locked_task, save_document, update_task_status
 from tasks.workflow import allowed_targets, kanban_columns, workflow_actor, workflow_configuration
 
@@ -242,7 +242,7 @@ def task_delete(request, task_id):
 def task_detail(request, task_id):
     task = get_object_or_404(
         Task.objects.with_current().select_related("project", "task_type", "created_by").prefetch_related(
-            "assignees", "assignments", "comments__user", "checklist_items", "documents",
+            "assignees", "assignments", "comments__user", "subtasks", "documents",
         ),
         pk=task_id,
     )
@@ -261,10 +261,10 @@ def task_detail(request, task_id):
             "task": task,
             "status_history": status_history,
             "comment_form": CommentForm(),
-            "checklist_form": ChecklistForm(),
+            "subtask_form": SubtaskForm(),
             "can_manage": can_manage_project(request.user, task.project),
             "can_update": can_update_task(request.user, task),
-            "can_manage_checklist": can_manage_checklist(request.user, task),
+            "can_manage_subtask": can_manage_subtask(request.user, task),
             "can_comment": can_comment_task(request.user, task),
             "statuses": allowed_targets(task, request.user, statuses, rules, workflow_actor(request.user, task.project)),
         },
@@ -367,19 +367,19 @@ def ajax_comment_delete(request, comment_id):
 @login_required
 @require_POST
 @transaction.atomic
-def ajax_checklist_add(request, task_id):
+def ajax_subtask_add(request, task_id):
     task = locked_task(get_object_or_404(Task, pk=task_id))
-    if not can_manage_checklist(request.user, task):
-        return _json_error("Chỉ quản lý dự án mới được thêm checklist.", 403)
+    if not can_manage_subtask(request.user, task):
+        return _json_error("Chỉ quản lý dự án mới được thêm subtask.", 403)
     title = (request.POST.get("title") or "").strip()
     if not title:
         return _json_error("Hãy nhập nội dung hạng mục.")
-    item = TaskChecklist.objects.create(task=task, title=title, created_by=request.user)
+    item = SubTask.objects.create(task=task, title=title, created_by=request.user)
     return JsonResponse({
         "success": True, "id": item.id, "title": item.title, "is_completed": item.is_completed,
         "html": render_to_string(
-            "tasks/checklist_item.html",
-            {"item": item, "can_update": True, "can_manage_checklist": True},
+            "tasks/subtask_item.html",
+            {"item": item, "can_update": True, "can_manage_subtask": True},
         ),
     })
 
@@ -387,12 +387,12 @@ def ajax_checklist_add(request, task_id):
 @login_required
 @require_POST
 @transaction.atomic
-def ajax_checklist_toggle(request, item_id):
-    item = get_object_or_404(TaskChecklist.objects.select_related("task__project"), pk=item_id)
+def ajax_subtask_toggle(request, item_id):
+    item = get_object_or_404(SubTask.objects.select_related("task__project"), pk=item_id)
     task = locked_task(item.task)
     if not can_update_task(request.user, task):
-        return _json_error("Bạn không có quyền cập nhật checklist.", 403)
-    item = get_object_or_404(TaskChecklist.objects.select_for_update(), pk=item_id, task=task)
+        return _json_error("Bạn không có quyền cập nhật subtask.", 403)
+    item = get_object_or_404(SubTask.objects.select_for_update(), pk=item_id, task=task)
     item.is_completed = not item.is_completed
     item.save(update_fields=["is_completed"])
     return JsonResponse({"success": True, "is_completed": item.is_completed})
@@ -401,14 +401,14 @@ def ajax_checklist_toggle(request, item_id):
 @login_required
 @require_POST
 @transaction.atomic
-def ajax_checklist_delete(request, item_id):
-    item = get_object_or_404(TaskChecklist.objects.select_related("task__project"), pk=item_id)
+def ajax_subtask_delete(request, item_id):
+    item = get_object_or_404(SubTask.objects.select_related("task__project"), pk=item_id)
     task = locked_task(item.task)
-    if not can_manage_checklist(request.user, task):
-        return _json_error("Chỉ quản lý dự án mới được xóa hạng mục checklist.", 403)
-    item = get_object_or_404(TaskChecklist.objects.select_for_update(), pk=item_id, task=task)
+    if not can_manage_subtask(request.user, task):
+        return _json_error("Chỉ quản lý dự án mới được xóa hạng mục subtask.", 403)
+    item = get_object_or_404(SubTask.objects.select_for_update(), pk=item_id, task=task)
     item.delete()
-    return JsonResponse({"success": True, "message": "Đã xóa hạng mục checklist."})
+    return JsonResponse({"success": True, "message": "Đã xóa hạng mục subtask."})
 
 
 @login_required
