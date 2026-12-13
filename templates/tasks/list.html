@@ -43,7 +43,7 @@
     <tbody data-stagger>
     {% for task in page %}
       <tr>
-        <td class="title-cell"><a href="{{ task.get_absolute_url }}">{{ task.title }}</a><div class="fs-12 text-muted"><span class="code-tag">{{ task.code }}</span></div></td>
+        <td class="title-cell fixed"><a href="{{ task.get_absolute_url }}" title="{{ task.title }}">{{ task.title }}</a><div class="fs-12 text-muted"><span class="code-tag">{{ task.code }}</span></div></td>
         <td><a class="fs-13" href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a></td>
         <td><div class="avatar-stack">{% for u in task.assignees.all|slice:":3" %}{% user_avatar u 26 %}{% endfor %}{% if not task.assignees.count %}<span class="text-muted fs-12">Chưa giao</span>{% endif %}</div></td>
         <td><span class="{{ task.status.stage|badge_class }} badge-dot">{{ task.status.display_name }}</span></td>

@@ -23,19 +23,9 @@
     <h1 class="page-title">{{ project.name }}</h1>
     <div class="page-sub d-flex align-items-center gap-3 flex-wrap">
       <span><i class="bi bi-person me-1"></i>{{ project.owner.get_display_name }}</span>
-      <span><i class="bi bi-calendar-range me-1"></i>{{ project.start_date|date:"d/m/Y" }} → {{ project.end_date|date:"d/m/Y" }}</span>
-      {% with days=project.days_left %}
-        {% if days is not None %}
-          <span class="{% if days < 0 %}text-danger{% elif days <= 7 %}text-warning{% endif %}"><i class="bi bi-hourglass-split me-1"></i>{% if days < 0 %}Quá hạn {{ days|stringformat:"d"|slice:"1:" }} ngày{% else %}Còn {{ days }} ngày{% endif %}</span>
-        {% endif %}
-      {% endwith %}
     </div>
   </div>
   <div class="page-actions">
-    <div class="avatar-stack me-2 d-none d-md-flex">
-      {% for m in members|slice:":4" %}{% user_avatar m.user 30 %}{% endfor %}
-      {% if members.count > 4 %}<span class="avatar-more">+{{ members.count|add:"-4" }}</span>{% endif %}
-    </div>
     {% if can_manage %}
       <a class="btn btn-primary" href="{% url 'tasks:create' %}?project={{ project.id }}"><i class="bi bi-plus-lg"></i> Nhiệm vụ</a>
     {% endif %}

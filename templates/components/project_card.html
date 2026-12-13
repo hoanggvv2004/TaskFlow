@@ -17,7 +17,7 @@
     <div class="eyebrow"><span class="code-tag">{{ project.code }}</span></div>
     <h3>{{ project.name }}</h3>
     {% if project.department %}<div class="small text-muted mb-1"><i class="bi bi-diagram-3 me-1"></i>{{ project.department.name }}</div>{% endif %}
-    {% if project.description %}<p>{{ project.description }}</p>{% endif %}
+    <p>{{ project.description|default:"" }}</p>
     {% with stats=project.task_stats %}
       <div class="d-flex justify-content-between fs-12 text-muted mb-1">
         <span>Tiến độ · {{ stats.completed }}/{{ stats.total }} công việc</span><span class="fw-600 text-tabular" style="color:var(--text)">{{ stats.progress }}%</span>

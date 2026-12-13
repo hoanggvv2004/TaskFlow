@@ -446,7 +446,7 @@ a:hover > .brand-logo, .sidebar-brand:hover .brand-logo, .auth-brand:hover .bran
 .progress-thin.xs { height: 4px; }
 .progress-row { display: flex; align-items: center; gap: 10px; }
 .progress-row .progress-thin { flex: 1; }
-.progress-row .pct { width: 38px; text-align: right; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.progress-row .pct { width: 34px; text-align: left; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 
 /* Avatars */
 .avatar, .avatar-fallback { border-radius: 50%; display: inline-grid; place-items: center; object-fit: cover; flex: 0 0 auto; vertical-align: middle; }
@@ -495,6 +495,8 @@ a:hover > .brand-logo, .sidebar-brand:hover .brand-logo, .auth-brand:hover .bran
 .table tbody tr:hover { background: var(--surface-2); }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table .title-cell { font-weight: 500; }
+.table .title-cell.fixed { min-width: 0; }
+.table .title-cell.fixed > a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table .title-cell a:hover { color: var(--primary); }
 .table-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .card-soft > .table-wrap:first-child .table thead th:first-child { border-top-left-radius: var(--radius); }
