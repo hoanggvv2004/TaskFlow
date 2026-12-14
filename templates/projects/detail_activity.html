@@ -13,9 +13,7 @@
           <div class="fs-13" style="color:var(--text-2)">{{ log.description }}</div>
           <div class="fs-12 text-muted mt-1">
             {% if log.user %}<span class="d-inline-flex align-items-center gap-1">{% user_avatar log.user 16 %}{{ log.user.get_display_name }}</span> · {% endif %}
-            {{ log.created_at|date:"H:i, d/m/Y" }}
-            {% if log.task %} · <a class="code-tag" href="{{ log.task.get_absolute_url }}">{{ log.task.code }}</a>{% endif %}
-          </div>
+            {{ log.created_at|date:"H:i, d/m/Y" }}          </div>
         </div>
       </div>
     {% empty %}

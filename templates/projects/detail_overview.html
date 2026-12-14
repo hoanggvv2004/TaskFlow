@@ -26,6 +26,10 @@
       <div class="tf-card-body">
         <p class="mb-4" style="color:var(--text-2)">{{ project.description|default:"Chưa có mô tả."|linebreaksbr }}</p>
         <div class="meta-grid">
+          <div class="meta-item"><span>Trạng thái</span><strong>{{ project.status.display_name }}</strong></div>
+          <div class="meta-item"><span>Mức ưu tiên</span><strong>{{ project.priority.display_name }}</strong></div>
+          <div class="meta-item"><span>Phân loại</span><strong>{{ project.category|default:"—" }}</strong></div>
+          <div class="meta-item"><span>Phòng ban</span><strong>{{ project.department.name|default:"—" }}</strong></div>
           <div class="meta-item"><span>Ngày bắt đầu</span><strong>{{ project.start_date|date:"d/m/Y" }}</strong></div>
           <div class="meta-item"><span>Ngày kết thúc</span><strong>{{ project.end_date|date:"d/m/Y" }}</strong></div>
           <div class="meta-item"><span>Số ngày còn lại</span><strong class="{% if project.days_left is not None and project.days_left < 0 %}text-danger{% endif %}">{% if project.days_left is None %}—{% elif project.days_left < 0 %}Quá hạn {{ project.days_left|stringformat:"d"|slice:"1:" }} ngày{% else %}{{ project.days_left }} ngày{% endif %}</strong></div>

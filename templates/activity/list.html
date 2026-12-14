@@ -18,9 +18,7 @@
           <div class="fs-12 text-muted mt-1 d-flex align-items-center gap-2 flex-wrap">
             {% if log.user %}<span class="d-inline-flex align-items-center gap-1">{% user_avatar log.user 16 %}{{ log.user.get_display_name }}</span>{% endif %}
             <span>{{ log.created_at|date:"H:i, d/m/Y" }}</span>
-            {% if log.project %}<a class="fs-12" href="{{ log.project.get_absolute_url }}"><i class="bi bi-folder2 me-1"></i>{{ log.project.name }}</a>{% endif %}
-            {% if log.task %}<a class="code-tag" href="{{ log.task.get_absolute_url }}">{{ log.task.code }}</a>{% endif %}
-          </div>
+            {% if log.project %}<a class="fs-12" href="{{ log.project.get_absolute_url }}"><i class="bi bi-folder2 me-1"></i>{{ log.project.name }}</a>{% endif %}          </div>
         </div>
       </div>
     {% empty %}

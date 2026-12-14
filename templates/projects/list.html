@@ -14,7 +14,6 @@
 
 <form class="filter-form tf-card mb-3" method="get">
   <div class="tf-card-body d-flex align-items-end flex-wrap gap-3">
-    <input type="hidden" name="view" value="{{ view_mode }}">
     <div style="width: 180px; max-width: 100%">
       <label for="id_lifecycle" class="form-label">Vòng đời dự án</label>
       <select class="form-select" id="id_lifecycle" name="lifecycle" aria-label="Vòng đời dự án">
@@ -70,11 +69,6 @@
     </div>
     <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Lọc</button>
     {% if query or status_id or priority_id or manager_id or department_id %}<a class="btn btn-link btn-sm" href="{% url 'projects:list' %}">Xóa lọc</a>{% endif %}
-    {% querystring_without "view" "page" as qs %}
-    <div class="view-switch ms-auto">
-      <a class="{% if view_mode == 'grid' %}active{% endif %}" href="?view=grid{% if qs %}&{{ qs }}{% endif %}" title="Dạng lưới"><i class="bi bi-grid-3x3-gap"></i></a>
-      <a class="{% if view_mode == 'list' %}active{% endif %}" href="?view=list{% if qs %}&{{ qs }}{% endif %}" title="Dạng danh sách"><i class="bi bi-list-ul"></i></a>
-    </div>
   </div>
 </form>
 
@@ -84,33 +78,6 @@
   {% else %}
     {% include "components/empty.html" with title="Bạn chưa có dự án nào." text="Hãy tạo dự án đầu tiên để bắt đầu quản lý công việc." action_url="/projects/create/" action_label="Create Project" %}
   {% endif %}
-{% elif view_mode == 'list' %}
-  <div class="card-soft table-wrap">
-    <table class="table">
-      <thead><tr><th>Dự án</th><th>Quản lý</th><th>Thành viên</th><th>Trạng thái</th><th>Độ ưu tiên</th><th>Tiến độ</th><th>Hạn chót</th><th class="text-end">Nhiệm vụ</th></tr></thead>
-      <tbody data-stagger>
-      {% for project in page %}
-        {% with stats=project.task_stats %}
-        <tr>
-          <td class="title-cell">
-            <div class="d-flex align-items-center gap-3">
-              {% if project.cover_image %}<img src="{{ project.cover_image.url }}" style="width:38px;height:38px;border-radius:9px;object-fit:cover" alt="">{% else %}<div class="stat-icon tone-primary" style="width:38px;height:38px"><i class="bi bi-folder2"></i></div>{% endif %}
-              <div><a href="{{ project.get_absolute_url }}">{{ project.name }}</a><div class="fs-12 text-muted">{{ project.code }} · {{ project.department.name|default:project.category }}</div></div>
-            </div>
-          </td>
-          <td><div class="d-flex align-items-center gap-2">{% user_avatar project.owner 24 %}<span>{{ project.owner.get_display_name }}</span></div></td>
-          <td><div class="avatar-stack">{% for m in project.members.all|slice:":3" %}{% user_avatar m.user 24 %}{% endfor %}{% if project.members.count > 3 %}<span class="avatar-more" style="width:24px;height:24px;font-size:10px">+{{ project.members.count|add:"-3" }}</span>{% endif %}</div></td>
-          <td>{% if project.archived_at %}<span class="badge-muted badge-dot">Đã lưu trữ</span>{% else %}<span class="{{ project.status.slug|badge_class }} badge-dot">{{ project.status.display_name }}</span>{% endif %}</td>
-          <td><span class="{{ project.priority.slug|badge_class }}">{{ project.priority.display_name }}</span></td>
-          <td style="min-width:140px"><div class="progress-row"><div class="progress-thin {{ stats.progress|progress_tone }}"><div data-width="{{ stats.progress }}" style="width:0"></div></div><span class="pct">{{ stats.progress }}%</span></div></td>
-          <td class="{% if project.days_left is not None and project.days_left < 0 %}text-danger{% endif %}">{{ project.end_date|date:"d/m/Y" }}</td>
-          <td class="text-end text-tabular">{{ project.task_count }}</td>
-        </tr>
-        {% endwith %}
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
 {% else %}
   <div class="row g-3" data-stagger>
     {% for project in page %}

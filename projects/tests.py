@@ -110,23 +110,9 @@ class ProjectPermissionTests(TestCase):
         self.assertIn(f'value="{self.priority.pk}" selected', html)
         self.assertIn('value="name" selected', html)
         self.assertIn('id="id_q" name="q" value="Website"', html)
-        self.assertIn('name="view" value="list"', html)
         result_ids = [project.pk for project in response.context["page"].object_list]
         self.assertEqual(result_ids, [self.project.pk])
         self.assertNotIn(same_filters_different_query.pk, result_ids)
-
-        for view_mode, title in (("grid", "Dạng lưới"), ("list", "Dạng danh sách")):
-            link = re.search(
-                rf'<a class="[^"]*" href="([^"]+)" title="{title}">',
-                html,
-            )
-            self.assertIsNotNone(link)
-            query = parse_qs(urlsplit(link.group(1)).query)
-            self.assertEqual(query["view"], [view_mode])
-            self.assertEqual(query["status"], [str(self.status.pk)])
-            self.assertEqual(query["priority"], [str(self.priority.pk)])
-            self.assertEqual(query["sort"], ["name"])
-            self.assertEqual(query["q"], ["Website"])
 
     def test_manager_can_create_project(self):
         self.assertTrue(Project.objects.filter(name="Website E-Commerce Platform").exists())

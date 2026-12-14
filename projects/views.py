@@ -69,7 +69,6 @@ def project_list(request):
     manager_id = request.GET.get("manager")
     department_id = safe_int(request.GET.get("department"))
     sort = request.GET.get("sort") or "-created_at"
-    view_mode = request.GET.get("view") or "grid"
     allowed_sort = {
         "-created_at",
         "name",
@@ -110,7 +109,6 @@ def project_list(request):
             "priority_id": priority_id,
             "manager_id": manager_id,
             "sort": sort,
-            "view_mode": view_mode,
             "lifecycle": lifecycle,
             "statuses": Status.objects.filter(scope="PROJECT"),
             "priorities": Priority.objects.filter(scope="PROJECT"),
