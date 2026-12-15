@@ -26,7 +26,7 @@ from core.permissions import (
 )
 from core.models import Priority, Status
 from core.utils import safe_int
-from projects.models import Project
+from projects.models import Project, ProjectMember
 from projects.services import lock_project
 from tasks.forms import SubtaskForm, CommentForm, QuickTaskForm, TaskForm
 from tasks.models import CLOSED_STAGES, Document, Task, TaskAssignment, SubTask, TaskComment
@@ -530,52 +530,44 @@ def calendar_events(request):
         return redirect("dashboard:home")
     start = parse_date((request.GET.get("start") or "")[:10])
     end = parse_date((request.GET.get("end") or "")[:10])
-    projects = Project.objects.all() if is_admin(request.user) else Project.objects.filter(members__user=request.user)
-    projects = projects.filter(archived_at__isnull=True)
-    tasks = Task.objects.with_current().filter(project__in=projects).select_related("project")
+    user = request.user
+    projects = Project.objects.filter(members__user=user, archived_at__isnull=True).distinct()
+    managed_ids = set(
+        ProjectMember.objects.filter(
+            user=user, project__in=projects, role__in=[ProjectMember.Role.OWNER, ProjectMember.Role.MANAGER],
+        ).values_list("project_id", flat=True)
+    )
+    # Chỉ lấy nhiệm vụ chưa đóng; quản lý thấy toàn bộ nhiệm vụ dự án mình quản lý,
+    # còn lại chỉ thấy nhiệm vụ được giao cho mình.
+    tasks = (
+        Task.objects.open_tasks()
+        .filter(project__in=projects, due_date__isnull=False)
+        .filter(Q(project_id__in=managed_ids) | Q(assignments__user=user))
+        .select_related("project")
+        .distinct()
+    )
     events = []
     for project in projects:
-        if project.start_date:
-            events.append(
-                {
-                    "id": f"p-start-{project.id}",
-                    "title": f"{project.code} bắt đầu",
-                    "start": project.start_date.isoformat(),
-                    "url": project.get_absolute_url(),
-                    "color": "#6366F1",
-                }
-            )
         if project.end_date:
             events.append(
                 {
                     "id": f"p-end-{project.id}",
-                    "title": f"{project.code} deadline",
+                    "title": f"Hạn dự án: {project.name}",
                     "start": project.end_date.isoformat(),
                     "url": project.get_absolute_url(),
                     "color": "#7C3AED",
                 }
             )
     for task in tasks:
-        if task.start_date:
-            events.append(
-                {
-                    "id": f"t-start-{task.id}",
-                    "title": f"{task.code} start",
-                    "start": task.start_date.isoformat(),
-                    "url": task.get_absolute_url(),
-                    "color": "#5B6CFF",
-                }
-            )
-        if task.due_date:
-            events.append(
-                {
-                    "id": f"t-due-{task.id}",
-                    "title": f"{task.code} {task.title}",
-                    "start": task.due_date.isoformat(),
-                    "url": task.get_absolute_url(),
-                    "color": "#F59E0B" if task.is_overdue else "#10B981",
-                }
-            )
+        events.append(
+            {
+                "id": f"t-due-{task.id}",
+                "title": f"{task.code} {task.title}",
+                "start": task.due_date.isoformat(),
+                "url": task.get_absolute_url(),
+                "color": "#F59E0B" if task.is_overdue else "#10B981",
+            }
+        )
     if start and end:
         events = [e for e in events if start.isoformat() <= e["start"] <= end.isoformat()]
     return JsonResponse(events, safe=False)

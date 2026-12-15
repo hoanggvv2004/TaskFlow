@@ -24,9 +24,7 @@
     <h1 class="page-title">Lịch</h1>
   </div>
   <div class="cal-legend">
-    <span><span class="dot" style="background:#6366F1"></span>Dự án bắt đầu</span>
     <span><span class="dot" style="background:#7C3AED"></span>Hạn dự án</span>
-    <span><span class="dot" style="background:#5B6CFF"></span>Nhiệm vụ bắt đầu</span>
     <span><span class="dot" style="background:#10B981"></span>Hạn nhiệm vụ</span>
     <span><span class="dot" style="background:#F59E0B"></span>Quá hạn</span>
   </div>
@@ -40,9 +38,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
     initialView: 'dayGridMonth',
     height: 'auto',
-    headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' },
-    buttonText: { today: 'Hôm nay', month: 'Tháng', week: 'Tuần', day: 'Ngày' },
+    headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+    buttonText: { today: 'Hôm nay' },
     dayMaxEvents: 3,
+    moreLinkText: (n) => '+' + n + ' nữa',
     events: '{% url "tasks:calendar_events" %}',
     eventClick(info) {
       if (info.event.url) {
