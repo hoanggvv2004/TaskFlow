@@ -13,7 +13,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
-from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode, urlsafe_base64_encode
 
 from accounts.forms import (
     AdminUserForm,
@@ -61,7 +61,11 @@ def login_view(request):
         else:
             request.session.set_expiry(0)
         messages.success(request, f"Chào mừng trở lại, {user.get_display_name()}.")
-        next_url = request.GET.get("next") or reverse("dashboard:home")
+        next_url = request.GET.get("next") or ""
+        if not url_has_allowed_host_and_scheme(
+            next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            next_url = reverse("dashboard:home")
         return redirect(next_url)
     if request.method == "POST":
         logger.warning("Authentication error for login=%s", request.POST.get("username"))

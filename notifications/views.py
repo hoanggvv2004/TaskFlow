@@ -10,7 +10,7 @@ from notifications.models import Notification
 @login_required
 def notification_list(request):
     qs = Notification.objects.filter(user=request.user)
-    page = Paginator(qs, 15).get_page(request.GET.get("page"))
+    page = Paginator(qs, 10).get_page(request.GET.get("page"))
     return render(request, "notifications/list.html", {"page": page})
 
 

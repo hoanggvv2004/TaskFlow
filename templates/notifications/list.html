@@ -16,7 +16,7 @@
       <div class="flex-grow-1 min-w-0">
         <div class="title">{{ item.title }}</div>
         <div class="msg">{{ item.message }}</div>
-        <div class="time"><i class="bi bi-clock me-1"></i>{{ item.created_at|timesince }} trước · {{ item.created_at|date:"d/m/Y H:i" }}</div>
+        <div class="time"><i class="bi bi-clock me-1"></i>{{ item.created_at|vi_timesince }} · {{ item.created_at|date:"d/m/Y H:i" }}</div>
       </div>
     </a>
   {% empty %}

@@ -4,12 +4,13 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.shortcuts import render, get_object_or_404
 
-from core.permissions import can_view_project
+from core.permissions import can_view_project, is_admin
 from projects.models import Project
-from reports.services import export_csv, export_excel, export_pdf, report_data, report_scope
+from reports.services import export_csv, export_excel, export_pdf, group_rows, report_data, report_scope
 from tasks.models import Task
 
 
+TABLE_PAGE_SIZE = 5
 FOCUS_OPTIONS = [
     ("overdue", "Quá hạn"), ("due_soon", "Hạn trong 3 ngày"), ("review", "Chờ duyệt"),
     ("rework", "Cần làm lại"), ("unassigned", "Chưa giao"), ("completed", "Đã duyệt"), ("all", "Tất cả"),
@@ -45,7 +46,7 @@ def reports_home(request, project_id=None):
     project = get_object_or_404(Project, pk=project_id) if project_id else None
     if project and not can_view_project(request.user, project):
         raise PermissionDenied("Bạn không có quyền xem báo cáo dự án.")
-    personal = request.GET.get("scope") == "mine"
+    personal = request.GET.get("scope") == "mine" and not is_admin(request.user)
     role, projects = report_scope(request.user, project, personal)
     team = role != "member"
     data = request.GET.copy()
@@ -72,6 +73,7 @@ def reports_home(request, project_id=None):
         tasks = tasks.filter(assignments__user=request.user)
     tasks = tasks.with_current().select_related("project", "task_type").prefetch_related("assignees")
     focus_options = [option for option in FOCUS_OPTIONS if team or option[0] != "unassigned"]
+    filtered_project = bool(form.is_valid() and form.cleaned_data["project"])
     focus = data.get("focus", "overdue")
     if focus not in dict(focus_options):
         focus = "overdue"
@@ -101,12 +103,36 @@ def reports_home(request, project_id=None):
         if export == "pdf":
             return export_pdf("TaskFlow Task Report", rows, headers, "taskflow-tasks.pdf")
 
+    summary = report["summary"]
+    cards = [
+        ("all", "Tổng công việc", summary["total"], ""),
+        ("overdue", "Quá hạn", summary["overdue"], "danger"),
+        ("due_soon", "Hạn trong 3 ngày", summary["due_soon"], ""),
+        ("review", "Chờ duyệt", summary["review"], ""),
+        ("rework", "Cần làm lại", summary["rework"], ""),
+        ("completed", "Đã duyệt", summary["completed"], ""),
+    ]
+    if team:
+        cards.append(("unassigned", "Chưa giao", summary["unassigned"], ""))
     context = {
-        **report, "project": project, "form": form, "report_role": role, "team": team, "personal": personal,
-        "focus": focus, "focus_options": focus_options, "can_personalize": team or personal,
-        "page": Paginator(queue, 20).get_page(request.GET.get("page")), "project_count": projects.count(),
+        **report, "cards": cards,
+        "show_project_table": team and not project and not filtered_project,
+        "project": project, "form": form, "report_role": role, "team": team, "personal": personal,
+        "focus": focus, "focus_options": focus_options, "can_personalize": (team or personal) and not is_admin(request.user),
+        "page": Paginator(queue, 10).get_page(request.GET.get("page")), "project_count": projects.count(),
         "archived_count": projects.filter(archived_at__isnull=False).count(),
     }
+    context["admin_groups"] = role == "admin" and not project and not filtered_project
+    tables = [("member", report["member_rows"]), ("project", report["project_rows"])]
+    if context["admin_groups"]:
+        tables += [
+            ("department", group_rows(report["project_rows"], lambda p: p.department)),
+            ("owner", group_rows(report["project_rows"], lambda p: p.owner)),
+        ]
+    for key, rows in tables:
+        table_page = Paginator(rows, TABLE_PAGE_SIZE).get_page(request.GET.get(f"{key}_page"))
+        context[f"{key}_page"] = table_page
+        context[f"{key}_pad"] = range(TABLE_PAGE_SIZE - max(len(table_page.object_list), 1))
     if project:
         from projects.views import _detail_context
 

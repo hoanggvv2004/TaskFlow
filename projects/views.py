@@ -92,7 +92,7 @@ def project_list(request):
         qs = qs.filter(department_id=department_id)
     if sort in allowed_sort:
         qs = qs.order_by(sort)
-    page_size = min(max(safe_int(request.GET.get("page_size"), 12), 1), 100)
+    page_size = min(max(safe_int(request.GET.get("page_size"), 9), 1), 100)
     page = Paginator(qs, page_size).get_page(request.GET.get("page"))
     managers = (
         _project_queryset(request.user)
@@ -370,7 +370,7 @@ def project_activity(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
     _require_view(request.user, project)
     logs = ActivityLog.objects.filter(project=project).select_related("user", "task")
-    page = Paginator(logs, 20).get_page(request.GET.get("page"))
+    page = Paginator(logs, 10).get_page(request.GET.get("page"))
     context = _detail_context(request, project, "activity")
     context["page"] = page
     return render(request, "projects/detail_activity.html", context)

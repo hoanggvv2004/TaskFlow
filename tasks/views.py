@@ -493,7 +493,7 @@ def document_list(request):
         docs = docs.filter(project_id=project_id)
     else:
         docs = docs.filter(project__archived_at__isnull=True)
-    page = Paginator(docs, 12).get_page(request.GET.get("page"))
+    page = Paginator(docs, 10).get_page(request.GET.get("page"))
     projects = Project.objects.filter(members__user=request.user) if not is_admin(request.user) else Project.objects.all()
     return render(request, "tasks/documents.html", {"page": page, "query": query, "file_type": file_type, "projects": projects})
 

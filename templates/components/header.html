@@ -28,7 +28,7 @@
               <div class="flex-grow-1 min-w-0">
                 <div class="title">{{ item.title }}</div>
                 <div class="msg">{{ item.message|truncatechars:90 }}</div>
-                <div class="time">{{ item.created_at|timesince }} trước</div>
+                <div class="time">{{ item.created_at|vi_timesince }}</div>
               </div>
             </a>
           {% empty %}

@@ -23,7 +23,7 @@ from tasks.models import Task
 
 
 def report_scope(user, project=None, personal=False):
-    projects = Project.objects.with_current().select_related("owner")
+    projects = Project.objects.with_current().select_related("owner", "department")
     if project:
         projects = projects.filter(pk=project.pk)
     if personal:
@@ -37,7 +37,6 @@ def report_scope(user, project=None, personal=False):
 
 
 def report_data(projects, tasks, team):
-    stage_counts = Counter()
     priority_counts = Counter()
     type_counts = Counter()
     project_rows = {p.pk: {"project": p, "total": 0, "completed": 0, "review": 0, "overdue": 0} for p in projects}
@@ -51,7 +50,6 @@ def report_data(projects, tasks, team):
         overdue = bool(task.due_date and task.due_date < today and not task.status.is_closed)
         due_soon = bool(task.due_date and today <= task.due_date <= soon and not task.status.is_closed)
         reviewing = stage == Status.Stage.REVIEW
-        stage_counts[stage] += 1
         priority_counts[task.priority.display_name] += 1
         type_counts[task.task_type.name if task.task_type_id else "Chưa phân loại"] += 1
         summary["total"] += 1
@@ -83,10 +81,24 @@ def report_data(projects, tasks, team):
         "summary": summary,
         "project_rows": sorted(project_rows.values(), key=lambda row: (-row["overdue"], row["project"].name)),
         "member_rows": sorted(member_rows.values(), key=lambda row: (-row["overdue"], -row["active"])),
-        "stage_rows": [(label, stage_counts[stage]) for stage, label in Status.Stage.choices],
         "priority_rows": priority_counts.most_common(),
         "type_rows": type_counts.most_common(),
     }
+
+
+def group_rows(project_rows, key):
+    groups = {}
+    for row in project_rows:
+        obj = key(row["project"])
+        group = groups.setdefault(obj.pk if obj else None, {
+            "obj": obj, "projects": 0, "total": 0, "completed": 0, "review": 0, "overdue": 0,
+        })
+        group["projects"] += 1
+        for field in ("total", "completed", "review", "overdue"):
+            group[field] += row[field]
+    for group in groups.values():
+        group["rate"] = round(100 * group["completed"] / group["total"]) if group["total"] else 0
+    return sorted(groups.values(), key=lambda g: (-g["overdue"], -g["total"]))
 
 
 def export_excel(rows, headers, filename):

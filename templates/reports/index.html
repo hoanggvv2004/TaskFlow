@@ -29,27 +29,29 @@
 </form>
 
 <div class="row g-2 mb-3">
-  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='all' page=None %}"><div class="tf-card-body"><span class="text-muted small">Tổng công việc</span><div class="h3 mb-0">{{ summary.total }}</div></div></a></div>
-  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='overdue' page=None %}"><div class="tf-card-body"><span class="text-danger small">Quá hạn</span><div class="h3 mb-0 text-danger">{{ summary.overdue }}</div></div></a></div>
-  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='due_soon' page=None %}"><div class="tf-card-body"><span class="text-muted small">Hạn trong 3 ngày</span><div class="h3 mb-0">{{ summary.due_soon }}</div></div></a></div>
-  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='review' page=None %}"><div class="tf-card-body"><span class="text-muted small">Chờ duyệt</span><div class="h3 mb-0">{{ summary.review }}</div></div></a></div>
-  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='completed' page=None %}"><div class="tf-card-body"><span class="text-muted small">Đã duyệt</span><div class="h3 mb-0">{{ summary.completed }} <small class="fs-6 text-muted">({{ summary.rate }}%)</small></div></div></a></div>
-  {% if team %}<div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none" href="{% querystring focus='unassigned' page=None %}"><div class="tf-card-body"><span class="text-muted small">Chưa giao</span><div class="h3 mb-0">{{ summary.unassigned }}</div></div></a></div>{% endif %}
+  {% for value, label, count, tone in cards %}
+  <div class="col-6 col-lg"><a class="tf-card d-block text-reset text-decoration-none {% if value == focus %}border-primary{% endif %}" {% if value == focus %}aria-current="true"{% endif %} href="{% querystring focus=value page=None export=None %}"><div class="tf-card-body"><span class="small {% if tone %}text-{{ tone }}{% else %}text-muted{% endif %}">{{ label }}</span><div class="h3 mb-0 {% if tone %}text-{{ tone }}{% endif %}">{{ count }}</div></div></a></div>
+  {% endfor %}
 </div>
 
 <section class="tf-card mb-3">
   <div class="tf-card-head flex-wrap gap-2">
     <h2 class="section-title"><i class="bi bi-list-check"></i>Danh sách công việc</h2>
-    <div class="d-flex gap-1">
-      <a class="btn btn-sm btn-light" href="{% querystring export='excel' %}">Excel</a>
-      <a class="btn btn-sm btn-light" href="{% querystring export='csv' %}">CSV</a>
-      <a class="btn btn-sm btn-light" href="{% querystring export='pdf' %}">PDF</a>
+    <div class="dropdown">
+      <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-download me-1"></i>Xuất</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% querystring export='excel' %}">Danh sách · Excel</a></li>
+        <li><a class="dropdown-item" href="{% querystring export='csv' %}">Danh sách · CSV</a></li>
+        <li><a class="dropdown-item" href="{% querystring export='pdf' %}">Danh sách · PDF</a></li>
+        {% if team %}
+        <li><hr class="dropdown-divider"></li>
+        {% if show_project_table %}<li><a class="dropdown-item" href="{% querystring export='project-excel' %}">Tiến độ theo dự án · Excel</a></li>{% endif %}
+        <li><a class="dropdown-item" href="{% querystring export='member-excel' %}">Tải theo thành viên · Excel</a></li>
+        {% endif %}
+      </ul>
     </div>
   </div>
   <div class="tf-card-body">
-    <nav aria-label="Lọc danh sách công việc" class="d-flex flex-wrap gap-2 mb-3">
-      {% for value, label in focus_options %}<a class="btn btn-sm {% if value == focus %}btn-primary{% else %}btn-light{% endif %}" {% if value == focus %}aria-current="true"{% endif %} href="{% querystring focus=value page=None export=None %}">{{ label }}</a>{% endfor %}
-    </nav>
     <div class="table-responsive">
       <table class="table align-middle mb-0">
         <thead><tr><th>Công việc</th>{% if not project %}<th>Dự án</th>{% endif %}<th>Trạng thái</th><th>Ưu tiên</th>{% if team %}<th>Người phụ trách</th>{% endif %}<th>Hạn</th></tr></thead>
@@ -74,41 +76,135 @@
 </section>
 
 {% if team %}
+<style>
+  .fixed-rows th, .fixed-rows td { vertical-align: middle; white-space: nowrap; }
+  .fixed-rows tbody tr { height: 42px; }
+  .fixed-rows td:first-child { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+  .fixed-rows tr.pad td { border-color: transparent; }
+</style>
 <div class="row g-3 mb-3">
-  {% if not project %}
+  {% if show_project_table %}
   <section class="col-xl-6">
     <div class="tf-card">
-      <div class="tf-card-head"><h2 class="section-title">Tiến độ theo dự án</h2><a class="btn btn-light btn-sm" href="{% querystring export='project-excel' %}">Excel</a></div>
-      <div class="table-responsive p-3">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>Dự án</th><th>Đã duyệt</th><th>Chờ duyệt</th><th>Quá hạn</th></tr></thead>
-          <tbody>{% for row in project_rows %}<tr>
+      <div class="tf-card-head"><h2 class="section-title">Tiến độ theo dự án</h2></div>
+      <div class="p-3 ajax-page-body" id="project-load-body">
+        <table class="table table-sm mb-0 w-100 fixed-rows">
+          <thead><tr><th>Dự án</th><th class="text-end">Đã duyệt</th><th class="text-end">Chờ duyệt</th><th class="text-end">Quá hạn</th></tr></thead>
+          <tbody>{% for row in project_page %}<tr>
             <td><a href="{% url 'projects:reports' row.project.pk %}">{{ row.project.name }}</a>{% if row.project.archived_at %} <span class="badge-muted">Đã lưu trữ</span>{% endif %}</td>
-            <td>{{ row.completed }}/{{ row.total }} · {{ row.rate }}%</td><td>{{ row.review }}</td>
-            <td>{% if row.overdue %}<a class="text-danger" href="{% querystring project=row.project.pk focus='overdue' page=None %}">{{ row.overdue }}</a>{% else %}0{% endif %}</td>
-          </tr>{% empty %}<tr><td colspan="4" class="text-muted">Chưa có dự án.</td></tr>{% endfor %}</tbody>
+            <td class="text-end">{{ row.completed }}/{{ row.total }} · {{ row.rate }}%</td><td class="text-end">{{ row.review }}</td>
+            <td class="text-end">{% if row.overdue %}<a class="text-danger" href="{% querystring project=row.project.pk focus='overdue' page=None project_page=None member_page=None %}">{{ row.overdue }}</a>{% else %}0{% endif %}</td>
+          </tr>{% empty %}<tr><td colspan="4" class="text-muted">Chưa có dự án.</td></tr>{% endfor %}
+          {% for _ in project_pad %}<tr class="pad"><td colspan="4">&nbsp;</td></tr>{% endfor %}</tbody>
         </table>
+        <nav class="d-flex justify-content-end mt-3" style="min-height:31px">{% if project_page.has_other_pages %}<ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not project_page.has_previous %}disabled{% endif %}"><a class="page-link" href="{% if project_page.has_previous %}{% querystring project_page=project_page.previous_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-left"></i></a></li>
+          {% for num in project_page.paginator.page_range %}
+            {% if num == project_page.number %}<li class="page-item active"><span class="page-link" style="background:var(--primary);border-color:var(--primary)">{{ num }}</span></li>
+            {% else %}<li class="page-item"><a class="page-link" href="{% querystring project_page=num %}">{{ num }}</a></li>{% endif %}
+          {% endfor %}
+          <li class="page-item {% if not project_page.has_next %}disabled{% endif %}"><a class="page-link" href="{% if project_page.has_next %}{% querystring project_page=project_page.next_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-right"></i></a></li>
+        </ul>{% endif %}</nav>
       </div>
     </div>
   </section>
   {% endif %}
-  <section class="{% if project %}col-12{% else %}col-xl-6{% endif %}">
+  <section class="{% if show_project_table %}col-xl-6{% else %}col-12{% endif %}">
     <div class="tf-card">
-      <div class="tf-card-head"><h2 class="section-title">Tải công việc theo thành viên</h2><a class="btn btn-light btn-sm" href="{% querystring export='member-excel' %}">Excel</a></div>
-      <div class="table-responsive p-3">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>Thành viên</th><th>Việc đang mở</th><th>Quá hạn</th><th>Giờ ước tính còn mở</th><th>Đã duyệt</th></tr></thead>
-          <tbody>{% for row in member_rows %}<tr><td>{{ row.user.get_display_name }}</td><td>{{ row.active }}</td><td>{{ row.overdue }}</td><td>{{ row.estimated_hours }}</td><td>{{ row.completed }}/{{ row.total }}</td></tr>
-          {% empty %}<tr><td colspan="5" class="text-muted">Chưa có công việc được giao.</td></tr>{% endfor %}</tbody>
+      <div class="tf-card-head"><h2 class="section-title">Tải công việc theo thành viên</h2></div>
+      <div class="p-3 ajax-page-body" id="member-load-body">
+        <table class="table table-sm mb-0 w-100 fixed-rows">
+          <thead><tr><th>Thành viên</th><th class="text-end">Đang mở</th><th class="text-end">Quá hạn</th><th class="text-end">Giờ còn lại</th><th class="text-end">Đã duyệt</th></tr></thead>
+          <tbody>{% for row in member_page %}<tr><td>{{ row.user.get_display_name }}</td><td class="text-end">{{ row.active }}</td><td class="text-end {% if row.overdue %}text-danger{% endif %}">{{ row.overdue }}</td><td class="text-end">{{ row.estimated_hours }}</td><td class="text-end">{{ row.completed }}/{{ row.total }}</td></tr>
+          {% empty %}<tr><td colspan="5" class="text-muted">Chưa có công việc được giao.</td></tr>{% endfor %}
+          {% for _ in member_pad %}<tr class="pad"><td colspan="5">&nbsp;</td></tr>{% endfor %}</tbody>
         </table>
+        <nav class="d-flex justify-content-end mt-3" style="min-height:31px">{% if member_page.has_other_pages %}<ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not member_page.has_previous %}disabled{% endif %}"><a class="page-link" href="{% if member_page.has_previous %}{% querystring member_page=member_page.previous_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-left"></i></a></li>
+          {% for num in member_page.paginator.page_range %}
+            {% if num == member_page.number %}<li class="page-item active"><span class="page-link" style="background:var(--primary);border-color:var(--primary)">{{ num }}</span></li>
+            {% else %}<li class="page-item"><a class="page-link" href="{% querystring member_page=num %}">{{ num }}</a></li>{% endif %}
+          {% endfor %}
+          <li class="page-item {% if not member_page.has_next %}disabled{% endif %}"><a class="page-link" href="{% if member_page.has_next %}{% querystring member_page=member_page.next_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-right"></i></a></li>
+        </ul>{% endif %}</nav>
       </div>
     </div>
   </section>
 </div>
 {% endif %}
+{% if admin_groups %}
 <div class="row g-3">
-  <section class="col-lg-4"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo giai đoạn</h2>{% for label, count in stage_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endfor %}</div></div></section>
-  <section class="col-lg-4"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo mức ưu tiên</h2>{% for label, count in priority_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% empty %}<p class="small text-muted mb-0">Chưa có dữ liệu.</p>{% endfor %}</div></div></section>
-  <section class="col-lg-4"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo loại công việc</h2>{% for label, count in type_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% empty %}<p class="small text-muted mb-0">Chưa có dữ liệu.</p>{% endfor %}</div></div></section>
+  <section class="col-xl-6">
+    <div class="tf-card">
+      <div class="tf-card-head"><h2 class="section-title">Theo phòng ban</h2></div>
+      <div class="p-3 ajax-page-body" id="department-load-body">
+        <table class="table table-sm mb-0 w-100 fixed-rows">
+          <thead><tr><th>Phòng ban</th><th class="text-end">Dự án</th><th class="text-end">Quá hạn</th><th class="text-end">Đã duyệt</th></tr></thead>
+          <tbody>{% for row in department_page %}<tr><td>{{ row.obj.name|default:"Chưa có phòng ban" }}</td><td class="text-end">{{ row.projects }}</td><td class="text-end {% if row.overdue %}text-danger{% endif %}">{{ row.overdue }}</td><td class="text-end">{{ row.completed }}/{{ row.total }} · {{ row.rate }}%</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-muted">Chưa có dữ liệu.</td></tr>{% endfor %}
+          {% for _ in department_pad %}<tr class="pad"><td colspan="4">&nbsp;</td></tr>{% endfor %}</tbody>
+        </table>
+        <nav class="d-flex justify-content-end mt-3" style="min-height:31px">{% if department_page.has_other_pages %}<ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not department_page.has_previous %}disabled{% endif %}"><a class="page-link" href="{% if department_page.has_previous %}{% querystring department_page=department_page.previous_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-left"></i></a></li>
+          {% for num in department_page.paginator.page_range %}
+            {% if num == department_page.number %}<li class="page-item active"><span class="page-link" style="background:var(--primary);border-color:var(--primary)">{{ num }}</span></li>
+            {% else %}<li class="page-item"><a class="page-link" href="{% querystring department_page=num %}">{{ num }}</a></li>{% endif %}
+          {% endfor %}
+          <li class="page-item {% if not department_page.has_next %}disabled{% endif %}"><a class="page-link" href="{% if department_page.has_next %}{% querystring department_page=department_page.next_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-right"></i></a></li>
+        </ul>{% endif %}</nav>
+      </div>
+    </div>
+  </section>
+  <section class="col-xl-6">
+    <div class="tf-card">
+      <div class="tf-card-head"><h2 class="section-title">Theo quản lý dự án</h2></div>
+      <div class="p-3 ajax-page-body" id="owner-load-body">
+        <table class="table table-sm mb-0 w-100 fixed-rows">
+          <thead><tr><th>Quản lý</th><th class="text-end">Dự án</th><th class="text-end">Quá hạn</th><th class="text-end">Đã duyệt</th></tr></thead>
+          <tbody>{% for row in owner_page %}<tr><td>{{ row.obj.get_display_name }}</td><td class="text-end">{{ row.projects }}</td><td class="text-end {% if row.overdue %}text-danger{% endif %}">{{ row.overdue }}</td><td class="text-end">{{ row.completed }}/{{ row.total }} · {{ row.rate }}%</td></tr>
+          {% empty %}<tr><td colspan="4" class="text-muted">Chưa có dữ liệu.</td></tr>{% endfor %}
+          {% for _ in owner_pad %}<tr class="pad"><td colspan="4">&nbsp;</td></tr>{% endfor %}</tbody>
+        </table>
+        <nav class="d-flex justify-content-end mt-3" style="min-height:31px">{% if owner_page.has_other_pages %}<ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not owner_page.has_previous %}disabled{% endif %}"><a class="page-link" href="{% if owner_page.has_previous %}{% querystring owner_page=owner_page.previous_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-left"></i></a></li>
+          {% for num in owner_page.paginator.page_range %}
+            {% if num == owner_page.number %}<li class="page-item active"><span class="page-link" style="background:var(--primary);border-color:var(--primary)">{{ num }}</span></li>
+            {% else %}<li class="page-item"><a class="page-link" href="{% querystring owner_page=num %}">{{ num }}</a></li>{% endif %}
+          {% endfor %}
+          <li class="page-item {% if not owner_page.has_next %}disabled{% endif %}"><a class="page-link" href="{% if owner_page.has_next %}{% querystring owner_page=owner_page.next_page_number %}{% else %}#{% endif %}"><i class="bi bi-chevron-right"></i></a></li>
+        </ul>{% endif %}</nav>
+      </div>
+    </div>
+  </section>
 </div>
+{% elif team and report_role != "admin" %}
+<div class="row g-3">
+  <section class="col-lg-6"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo mức ưu tiên</h2>{% for label, count in priority_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% empty %}<p class="small text-muted mb-0">Chưa có dữ liệu.</p>{% endfor %}</div></div></section>
+  <section class="col-lg-6"><div class="tf-card"><div class="tf-card-body"><h2 class="h6">Theo loại công việc</h2>{% for label, count in type_rows %}<div class="kv"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% empty %}<p class="small text-muted mb-0">Chưa có dữ liệu.</p>{% endfor %}</div></div></section>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  document.querySelectorAll(".ajax-page-body").forEach(function (box) {
+    box.addEventListener("click", function (event) {
+      var link = event.target.closest(".pagination a.page-link");
+      if (!link || link.getAttribute("href") === "#") return;
+      event.preventDefault();
+      box.style.opacity = "0.5";
+      fetch(link.href, {headers: {"X-Requested-With": "XMLHttpRequest"}})
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+          var next = new DOMParser().parseFromString(html, "text/html").getElementById(box.id);
+          if (!next) { window.location = link.href; return; }
+          box.innerHTML = next.innerHTML;
+          history.replaceState(null, "", link.href);
+        })
+        .catch(function () { window.location = link.href; })
+        .finally(function () { box.style.opacity = ""; });
+    });
+  });
+})();
+</script>
 {% endblock %}

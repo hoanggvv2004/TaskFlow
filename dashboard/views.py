@@ -76,5 +76,5 @@ def system_activity(request):
 
         raise PermissionDenied("Chỉ Admin mới xem được nhật ký hệ thống.")
     logs = ActivityLog.objects.select_related("user", "project", "task")
-    page = Paginator(logs, 20).get_page(request.GET.get("page"))
+    page = Paginator(logs, 10).get_page(request.GET.get("page"))
     return render(request, "activity/system.html", {"page": page})

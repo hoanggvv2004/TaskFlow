@@ -145,3 +145,26 @@ def status_text(name):
     for status in Status.objects.filter(scope=Status.Scope.TASK, name=name)[:1]:
         return status.display_name
     return name
+
+
+@register.filter
+def vi_timesince(value):
+    """Khoảng thời gian đã trôi qua, hiển thị hoàn toàn bằng tiếng Việt."""
+    from django.utils import timezone
+
+    if not value:
+        return ""
+    seconds = int((timezone.now() - value).total_seconds())
+    if seconds < 60:
+        return "Vừa xong"
+    units = [
+        (365 * 86400, "năm"),
+        (30 * 86400, "tháng"),
+        (7 * 86400, "tuần"),
+        (86400, "ngày"),
+        (3600, "giờ"),
+        (60, "phút"),
+    ]
+    for size, label in units:
+        if seconds >= size:
+            return f"{seconds // size} {label} trước"
