@@ -1,5 +1,7 @@
 import logging
 
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
@@ -210,6 +212,58 @@ def department_list(request):
 
 
 @login_required
+def department_detail(request, department_id):
+    _require_admin(request.user)
+    department = get_object_or_404(Department.objects.select_related("manager"), pk=department_id)
+    staff = department.staff.filter(is_active=True, is_deleted=False).order_by("first_name", "username")
+    candidates = User.objects.filter(
+        department__isnull=True, is_active=True,
+    ).exclude(role=User.Role.ADMIN).order_by("first_name", "username")
+    projects = Project.objects.filter(department=department).with_current().order_by("archived_at", "name")
+    return render(request, "accounts/department_detail.html", {
+        "department": department, "staff": staff, "candidates": candidates, "projects": projects,
+    })
+
+
+@login_required
+@require_POST
+def department_member_add(request, department_id):
+    _require_admin(request.user)
+    department = get_object_or_404(Department, pk=department_id)
+    user_ids = [safe_int(v) for v in request.POST.getlist("users")]
+    users = User.objects.filter(
+        pk__in=[v for v in user_ids if v], department__isnull=True, is_active=True,
+    ).exclude(role=User.Role.ADMIN)
+    count = users.update(department=department)
+    if count:
+        messages.success(request, f"Đã thêm {count} thành viên vào phòng.")
+    else:
+        messages.error(request, "Vui lòng chọn ít nhất một nhân sự hợp lệ để thêm.")
+    return redirect("accounts:department_detail", department_id=department.pk)
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def department_member_remove(request, department_id, user_id):
+    _require_admin(request.user)
+    department = get_object_or_404(Department, pk=department_id)
+    user = get_object_or_404(User.objects.select_for_update(), pk=user_id, department=department)
+    if department.manager_id == user.pk:
+        messages.error(request, "Không thể xóa trưởng phòng. Hãy đổi trưởng phòng trước.")
+    else:
+        from tasks.models import Task
+
+        if Task.objects.open_tasks().filter(assignments__user=user, project__department=department).exists():
+            messages.error(request, "Thành viên còn nhiệm vụ đang mở trong phòng. Hãy bàn giao trước khi xóa.")
+        else:
+            user.department = None
+            user.save(update_fields=["department"])
+            messages.success(request, f"Đã xóa {user.get_display_name()} khỏi phòng.")
+    return redirect("accounts:department_detail", department_id=department.pk)
+
+
+@login_required
 def own_department(request):
     user = request.user
     if is_admin(user):
@@ -235,11 +289,14 @@ def department_form(request, department_id=None):
             with transaction.atomic():
                 manager = form.cleaned_data["manager"]
                 if manager and not User.objects.select_for_update().filter(
-                    pk=manager.pk, department_id=department_id, is_active=True,
+                    pk=manager.pk, role=User.Role.PROJECT_MANAGER, is_active=True,
                 ).first():
-                    form.add_error("manager", "Hãy chọn nhân sự đang hoạt động trong phòng ban.")
+                    form.add_error("manager", "Chỉ quản lý dự án đang hoạt động mới được làm trưởng phòng.")
                 else:
-                    form.save()
+                    saved = form.save()
+                    if manager and manager.department_id != saved.pk:
+                        manager.department = saved
+                        manager.save(update_fields=["department"])
         except IntegrityError:
             form.add_error(None, "Mã phòng, tên phòng hoặc trưởng phòng đã được sử dụng.")
         else:
@@ -289,12 +346,17 @@ def admin_user_list(request):
 def admin_user_create(request):
     _require_admin(request.user)
     form = AdminUserForm(request.POST or None)
+    if request.method == "POST" and request.POST.get("validate_only"):
+        return JsonResponse({"valid": form.is_valid()})
     if request.method == "POST" and form.is_valid():
         user = form.save(commit=False)
         if not form.cleaned_data.get("password"):
             user.set_password("Welcome@123")
-        user.save()
-        messages.success(request, "Đã tạo tài khoản.")
+            user.save()
+            messages.success(request, "Đã tạo tài khoản. Mật khẩu mặc định là Welcome@123.")
+        else:
+            user.save()
+            messages.success(request, "Đã tạo tài khoản.")
         return redirect("accounts:admin_users")
     return render(request, "accounts/admin_user_form.html", {"form": form, "title": "Thêm người dùng"})
 

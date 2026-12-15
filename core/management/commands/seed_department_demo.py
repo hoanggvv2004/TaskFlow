@@ -34,7 +34,7 @@ class Command(BaseCommand):
             ("mkt", "Marketing", "Thu Hà", "Bảo Ngọc", "Ra mắt cổng khách hàng", "Soạn nội dung giới thiệu"),
         ]:
             department, _ = Department.objects.get_or_create(
-                code=f"DEMO-{key.upper()}", defaults={"name": f"{room_name} (Demo)"},
+                name=f"{room_name} (Demo)",
             )
             people = {}
             for kind, name, role in [("lead", lead_name, User.Role.PROJECT_MANAGER), ("staff", staff_name, User.Role.MEMBER)]:
@@ -65,7 +65,7 @@ class Command(BaseCommand):
                 add_project_member(project, staff, ProjectMember.Role.MEMBER, lead)
                 create_task(lead, project, {"title": task_title, "priority": task_priority,
                                             "due_date": today + timedelta(days=7)}, [staff.pk])
-            self.stdout.write(f"{department.code} · {project.code} · {project.get_absolute_url()}")
+            self.stdout.write(f"{department.name} · {project.code} · {project.get_absolute_url()}")
         if credentials:
             for username, password in credentials:
                 self.stdout.write(f"{username} / {password}")

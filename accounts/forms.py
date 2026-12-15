@@ -188,8 +188,13 @@ class AdminUserForm(forms.ModelForm):
     password = forms.CharField(
         required=False,
         label="Mật khẩu",
-        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Để trống nếu không đổi"}),
+        widget=forms.PasswordInput(attrs={"class": "form-control"}),
         min_length=8,
+    )
+    password_confirm = forms.CharField(
+        required=False,
+        label="Xác nhận mật khẩu",
+        widget=forms.PasswordInput(attrs={"class": "form-control"}),
     )
 
     class Meta:
@@ -240,6 +245,14 @@ class AdminUserForm(forms.ModelForm):
             raise ValidationError("Hãy bàn giao các công việc còn mở ở phòng cũ trước khi chuyển phòng.")
         return department
 
+    def clean(self):
+        cleaned = super().clean()
+        password = cleaned.get("password")
+        confirm = cleaned.get("password_confirm")
+        if "password" not in self.errors and (password or confirm) and password != confirm:
+            self.add_error("password_confirm", "Mật khẩu xác nhận không khớp.")
+        return cleaned
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         qs = User.all_objects.filter(email__iexact=email)
@@ -264,22 +277,28 @@ class AdminUserForm(forms.ModelForm):
 class DepartmentForm(forms.ModelForm):
     class Meta:
         model = Department
-        fields = ["code", "name", "manager", "description", "is_active"]
+        fields = ["name", "manager", "description"]
         widgets = {
-            "code": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ví dụ KT"}),
             "name": forms.TextInput(attrs={"class": "form-control"}),
             "manager": forms.Select(attrs={"class": "form-select"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
-            "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+        error_messages = {
+            "name": {
+                "required": "Vui lòng nhập tên phòng ban.",
+                "unique": "Tên phòng ban đã tồn tại.",
+                "max_length": "Tên phòng ban tối đa 100 ký tự.",
+            },
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, label_suffix="", **kwargs)
-        self.fields["manager"].queryset = (
-            User.objects.filter(department=self.instance, is_active=True) if self.instance.pk else User.objects.none()
-        )
+        # Chỉ quản lý dự án đang hoạt động, chưa làm trưởng phòng nơi khác mới được chọn.
+        self.fields["manager"].queryset = User.objects.filter(
+            role=User.Role.PROJECT_MANAGER, is_active=True,
+        ).filter(
+            Q(managed_department__isnull=True) | Q(managed_department=self.instance.pk or None)
+        ).order_by("first_name", "username")
         self.fields["manager"].empty_label = "Chưa bổ nhiệm"
         self.fields["manager"].label_from_instance = lambda user: f"{user.get_display_name()} (@{user.username})"
 
-    def clean_code(self):
-        return self.cleaned_data["code"].upper()

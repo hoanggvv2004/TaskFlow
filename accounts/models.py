@@ -7,7 +7,6 @@ from core.models import SoftDeleteQuerySet
 
 
 class Department(models.Model):
-    code = models.SlugField("Mã phòng", max_length=20, unique=True)
     name = models.CharField("Tên phòng ban", max_length=100, unique=True)
     manager = models.OneToOneField(
         "accounts.User", verbose_name="Trưởng phòng", null=True, blank=True,
@@ -20,7 +19,7 @@ class Department(models.Model):
         ordering = ["name"]
 
     def __str__(self):
-        return f"{self.code} · {self.name}"
+        return self.name
 
 
 class ActiveUserQuerySet(SoftDeleteQuerySet):

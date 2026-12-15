@@ -7,7 +7,6 @@
     <h1 class="page-title">Phòng ban</h1>
   </div>
   <div class="page-actions">
-    <a class="btn btn-light" href="{% url 'accounts:admin_users' %}">Quản lý nhân sự</a>
     <a class="btn btn-primary" href="{% url 'accounts:department_create' %}"><i class="bi bi-plus-lg"></i> Thêm phòng ban</a>
   </div>
 </div>
@@ -17,8 +16,7 @@
     <tbody>
       {% for department in departments %}
       <tr>
-        <td class="title-cell"><a href="{% url 'accounts:department_edit' department.pk %}">{{ department.name }}</a> <span class="code-tag">{{ department.code }}</span>
-          {% if department.description %}<div class="text-muted small mt-1">{{ department.description|truncatechars:100 }}</div>{% endif %}
+        <td class="title-cell"><a href="{% url 'accounts:department_detail' department.pk %}">{{ department.name }}</a>
         </td>
         <td>{% if department.manager %}{{ department.manager.get_display_name }}{% if not department.manager.is_active %} <span class="badge-muted">Đã khóa</span>{% endif %}{% else %}<span class="text-muted">Chưa bổ nhiệm</span>{% endif %}</td>
         <td><a href="{% url 'accounts:admin_users' %}?department={{ department.pk }}">{{ department.staff_count }} người</a></td>

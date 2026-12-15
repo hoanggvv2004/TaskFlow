@@ -267,8 +267,8 @@ class ProjectPermissionTests(TestCase):
 class DepartmentFlowTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.tech = Department.objects.create(code="KT", name="Kỹ thuật")
-        cls.marketing = Department.objects.create(code="MKT", name="Marketing")
+        cls.tech = Department.objects.create(name="Kỹ thuật")
+        cls.marketing = Department.objects.create(name="Marketing")
         cls.head = User.objects.create_user("head", "head@test.local", department=cls.tech)
         cls.staff = User.objects.create_user(
             "staff", "staff@test.local", department=cls.tech, role=User.Role.PROJECT_MANAGER,
@@ -292,7 +292,7 @@ class DepartmentFlowTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 403)
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse("accounts:departments")), self.tech.name)
-        fields = {"code": self.tech.code, "name": self.tech.name, "is_active": "on"}
+        fields = {"name": self.tech.name, "is_active": "on"}
         self.assertEqual(self.client.post(url, {**fields, "manager": self.outsider.pk}).status_code, 200)
         self.assertEqual(self.client.post(url, {**fields, "manager": self.staff.pk}).status_code, 302)
         self.tech.refresh_from_db()
@@ -333,7 +333,7 @@ class DepartmentFlowTests(TestCase):
     def test_manager_sees_department_after_admin_appointment(self):
         self.client.force_login(self.admin)
         self.client.post(reverse("accounts:department_edit", args=[self.tech.pk]), {
-            "code": self.tech.code, "name": self.tech.name, "is_active": "on", "manager": self.staff.pk,
+            "name": self.tech.name, "is_active": "on", "manager": self.staff.pk,
         })
         self.client.force_login(self.staff)
         dashboard = self.client.get(reverse("dashboard:home"))
