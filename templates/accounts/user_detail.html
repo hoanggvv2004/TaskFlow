@@ -25,16 +25,10 @@
   </div>
   {% endif %}
 </div>
-<div class="row g-3 mb-3" data-stagger>
-  <div class="col-6 col-lg-3">{% include "components/stat_card.html" with label="Projects" value=projects.count icon="bi-folder2" tone="tone-primary" %}</div>
-  <div class="col-6 col-lg-3">{% include "components/stat_card.html" with label="Tasks assigned" value=tasks.count icon="bi-check2-square" tone="tone-info" %}</div>
-  <div class="col-6 col-lg-3">{% include "components/stat_card.html" with label="Hoạt động gần đây" value=logs|length icon="bi-activity" tone="tone-violet" %}</div>
-  <div class="col-6 col-lg-3">{% include "components/stat_card.html" with label="Tham gia" value=profile_user.date_joined|date:"d/m/Y" icon="bi-calendar-plus" tone="tone-muted" %}</div>
-</div>
 <div class="row g-3" data-stagger>
   <div class="col-lg-6">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-folder2"></i>Dự án tham gia</h2></div>
+      <div class="tf-card-head"><h2 class="section-title">Dự án tham gia</h2></div>
       <div class="tf-card-body tight">
         {% for p in projects %}
           <a class="list-row hoverable" href="{{ p.get_absolute_url }}">
@@ -48,7 +42,7 @@
   </div>
   <div class="col-lg-6">
     <div class="tf-card h-100">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-check2-square"></i>Nhiệm vụ được giao</h2></div>
+      <div class="tf-card-head"><h2 class="section-title">Nhiệm vụ được giao</h2></div>
       <div class="tf-card-body tight">
         {% for t in tasks|slice:":10" %}
           <a class="list-row hoverable" href="{{ t.get_absolute_url }}">
@@ -63,7 +57,7 @@
   </div>
   <div class="col-12">
     <div class="tf-card">
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-clock-history"></i>Lịch sử hoạt động</h2></div>
+      <div class="tf-card-head"><h2 class="section-title">Lịch sử hoạt động</h2></div>
       <div class="tf-card-body">
         <div class="timeline">
           {% for log in logs %}
