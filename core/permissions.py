@@ -83,6 +83,11 @@ def can_manage_subtask(user, task):
     return can_manage_task(user, task)
 
 
+def can_toggle_subtask(user, task):
+    """Chỉ người được giao nhiệm vụ mới được tick hoàn thành việc con."""
+    return is_task_assignee(user, task)
+
+
 def can_update_task(user, task):
     return can_manage_task(user, task) or is_task_assignee(user, task)
 

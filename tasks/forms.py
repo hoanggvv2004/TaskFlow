@@ -42,7 +42,6 @@ class TaskForm(forms.ModelForm):
             "start_date",
             "due_date",
             "estimated_hours",
-            "actual_hours",
             "progress",
         ]
         widgets = {
@@ -53,7 +52,6 @@ class TaskForm(forms.ModelForm):
             "start_date": DateInput(attrs={"class": "form-control"}),
             "due_date": DateInput(attrs={"class": "form-control"}),
             "estimated_hours": forms.NumberInput(attrs={"class": "form-control", "step": "0.5", "min": "0"}),
-            "actual_hours": forms.NumberInput(attrs={"class": "form-control", "step": "0.5", "min": "0"}),
             "progress": forms.NumberInput(attrs={"class": "form-control", "min": "0", "max": "100"}),
         }
         labels = {
@@ -64,7 +62,6 @@ class TaskForm(forms.ModelForm):
             "start_date": "Ngày bắt đầu",
             "due_date": "Hạn hoàn thành",
             "estimated_hours": "Số giờ ước tính",
-            "actual_hours": "Số giờ thực tế",
             "progress": "Tiến độ",
         }
 
@@ -106,7 +103,7 @@ class TaskForm(forms.ModelForm):
             max=project.end_date.isoformat(),
         )
         self.fields["due_date"].widget.attrs["min"] = project.start_date.isoformat()
-        for field in ("estimated_hours", "actual_hours"):
+        for field in ("estimated_hours",):
             self.fields[field].error_messages.update({
                 "max_digits": "Số giờ không được vượt quá 99.999,9 và chỉ được có tối đa một chữ số thập phân.",
                 "max_decimal_places": "Số giờ không được vượt quá 99.999,9 và chỉ được có tối đa một chữ số thập phân.",
@@ -128,7 +125,7 @@ class TaskForm(forms.ModelForm):
             cleaned.get("start_date"),
             cleaned.get("due_date"),
             cleaned.get("estimated_hours"),
-            cleaned.get("actual_hours"),
+            None,
             len(cleaned.get("assignees", [])),
             cleaned.get("confirm_outside_deadline"),
         )

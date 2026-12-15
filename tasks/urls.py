@@ -19,6 +19,7 @@ urlpatterns = [
     path("<int:task_id>/edit/", views.task_edit, name="edit"),
     path("<int:task_id>/delete/", views.task_delete, name="delete"),
     path("<int:task_id>/status/", views.ajax_status, name="ajax_status"),
+    path("<int:task_id>/hours/", views.update_actual_hours, name="update_hours"),
     path("<int:task_id>/comments/", views.ajax_comment_add, name="ajax_comment_add"),
     path("<int:task_id>/subtask/", views.ajax_subtask_add, name="ajax_subtask_add"),
     path("<int:task_id>/attachments/", views.ajax_document_upload, name="ajax_document_upload"),

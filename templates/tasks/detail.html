@@ -12,21 +12,13 @@
         <span class="sep">/</span><a href="{% url 'projects:tasks' task.project.id %}">Nhiệm vụ</a>
         <span class="sep">/</span><span class="current">{{ task.code }}</span>
       </nav>
-      <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-        <span class="code-tag">{{ task.code }}</span>
-        <span id="statusBadge" class="{{ task.status.stage|badge_class }} badge-dot">{{ task.status.display_name }}</span>
-        <span class="{{ task.priority.slug|badge_class }}">{{ task.priority.display_name }}</span>
-        {% if task.task_type %}<span class="badge-muted">{{ task.task_type.name }}</span>{% endif %}
-        {% if task.project.archived_at %}<span class="badge-muted">Dự án lưu trữ · Chỉ xem</span>{% endif %}
-        {% if task.is_overdue %}<span class="badge-danger"><i class="bi bi-exclamation-circle"></i>Quá hạn</span>{% elif task.is_due_soon %}<span class="badge-medium"><i class="bi bi-alarm"></i>Sắp đến hạn</span>{% endif %}
-      </div>
+      {% if task.project.archived_at %}<div class="mb-1"><span class="badge-muted">Dự án lưu trữ · Chỉ xem</span></div>{% endif %}
       <h1 class="page-title">{{ task.title }}</h1>
-      <div class="page-sub">Tạo bởi {{ task.created_by.get_display_name }} · {{ task.created_at|date:"d/m/Y H:i" }}</div>
     </div>
     {% if can_manage %}
     <div class="page-actions">
       <a class="btn btn-light" href="{% url 'tasks:edit' task.id %}"><i class="bi bi-pencil"></i> Sửa</a>
-      <form method="post" action="{% url 'tasks:delete' task.id %}">{% csrf_token %}<button class="btn btn-outline-danger" data-confirm="Lưu trữ nhiệm vụ này?" data-confirm-text="Task sẽ bị ẩn khỏi dự án (soft delete)."><i class="bi bi-archive"></i> Xóa</button></form>
+      <form method="post" action="{% url 'tasks:delete' task.id %}">{% csrf_token %}<button class="btn btn-outline-danger" data-confirm="Xóa nhiệm vụ này?" data-confirm-text="Nhiệm vụ cùng việc con, bình luận và tệp đính kèm sẽ bị xóa vĩnh viễn, không thể khôi phục."><i class="bi bi-trash"></i> Xóa</button></form>
     </div>
     {% endif %}
   </div>
@@ -34,7 +26,7 @@
   <div class="row g-3" data-stagger>
     <div class="col-lg-8">
       <div class="tf-card mb-3">
-        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-text-paragraph"></i>Mô tả</h2></div>
+        <div class="tf-card-head"><h2 class="section-title">Mô tả</h2></div>
         <div class="tf-card-body" style="color:var(--text-2)">
           {% if task.description %}{{ task.description|linebreaks }}{% else %}<span class="text-muted">Chưa có mô tả.</span>{% endif %}
         </div>
@@ -42,14 +34,14 @@
 
       <div class="tf-card mb-3">
         <div class="tf-card-head">
-          <h2 class="section-title"><i class="bi bi-check2-square"></i>Việc con</h2>
+          <h2 class="section-title">Việc con</h2>
           <span class="section-sub" id="checkSummary"></span>
         </div>
         <div class="tf-card-body">
           <div class="check-summary"><div class="progress-thin success"><div id="checkBar" style="width:0"></div></div></div>
           <div id="subtask">
             {% for item in task.subtasks.all %}
-              {% include "tasks/subtask_item.html" with can_update=can_update can_manage_subtask=can_manage_subtask %}
+              {% include "tasks/subtask_item.html" with can_update=can_toggle_subtask can_manage_subtask=can_manage_subtask %}
             {% endfor %}
           </div>
           {% if can_manage_subtask %}
@@ -64,7 +56,7 @@
 
       <div class="tf-card mb-3">
         <div class="tf-card-head">
-          <h2 class="section-title"><i class="bi bi-chat-dots"></i>Bình luận <span class="text-muted fw-normal">(<span id="commentCount">{{ task.comments.count }}</span>)</span></h2>
+          <h2 class="section-title">Bình luận <span class="text-muted fw-normal">(<span id="commentCount">{{ task.comments.count }}</span>)</span></h2>
         </div>
         <div class="tf-card-body">
           <div id="commentList">
@@ -101,7 +93,7 @@
 
       <div class="tf-card">
         <div class="tf-card-head">
-          <h2 class="section-title"><i class="bi bi-paperclip"></i>Tệp đính kèm <span class="text-muted fw-normal">(<span id="attachCount">{{ task.documents.all|length }}</span>)</span></h2>
+          <h2 class="section-title">Tệp đính kèm <span class="text-muted fw-normal">(<span id="attachCount">{{ task.documents.all|length }}</span>)</span></h2>
         </div>
         <div class="tf-card-body">
           <div id="attachmentList">
@@ -137,7 +129,7 @@
 
     <div class="col-lg-4">
       <div class="tf-card mb-3">
-        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-sliders"></i>Trạng thái & tiến độ</h2></div>
+        <div class="tf-card-head"><h2 class="section-title">Trạng thái & tiến độ</h2></div>
         <div class="tf-card-body">
           <div class="form-label">Trạng thái</div>
           <div class="mb-2"><span class="{{ task.status.stage|badge_class }} badge-dot">{{ task.status.display_name }}</span></div>
@@ -159,16 +151,23 @@
           <div class="d-flex justify-content-between fs-13 mb-1"><span class="text-muted">Tiến độ</span><strong id="taskProgressText">{{ task.progress }}%</strong></div>
           <div class="progress-thin {{ task.progress|progress_tone }}" style="height:8px"><div id="taskProgressBar" data-width="{{ task.progress }}" style="width:0"></div></div>
           <div class="divider"></div>
+          <div class="kv"><span>Độ ưu tiên</span><span class="{{ task.priority.slug|badge_class }}">{{ task.priority.display_name }}</span></div>
+          {% if task.task_type %}<div class="kv"><span>Loại</span><span class="badge-muted">{{ task.task_type.name }}</span></div>{% endif %}
           <div class="kv"><span>Bắt đầu</span><strong>{{ task.start_date|date:"d/m/Y"|default:"—" }}</strong></div>
-          <div class="kv"><span>Hạn</span><strong class="{% if task.is_overdue %}text-danger{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</strong></div>
+          <div class="kv"><span>Hạn</span><span class="d-flex align-items-center gap-2">{% if task.is_due_soon and not task.is_overdue %}<span class="badge-medium"><i class="bi bi-alarm"></i>Sắp đến hạn</span>{% endif %}<strong class="{% if task.is_overdue %}text-danger{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</strong></span></div>
           <div class="kv"><span>Ước tính</span><strong>{{ task.estimated_hours }}h</strong></div>
-          <div class="kv"><span>Thực tế</span><strong>{{ task.actual_hours }}h</strong></div>
-          <div class="kv"><span>Dự án</span><a class="fw-600" href="{{ task.project.get_absolute_url }}">{{ task.project.name }}</a></div>
+          {% if can_update %}
+          <form class="kv" method="post" action="{% url 'tasks:update_hours' task.id %}">
+            {% csrf_token %}
+            <span>Thực tế (giờ)</span>
+            <span class="d-flex align-items-center gap-2"><input class="form-control form-control-sm text-end" style="width:90px" type="number" name="actual_hours" step="0.5" min="0" value="{{ task.actual_hours|stringformat:'.1f' }}" aria-label="Số giờ thực tế"><button type="submit" class="btn btn-light btn-sm">Lưu</button></span>
+          </form>
+          {% else %}<div class="kv"><span>Thực tế</span><strong>{{ task.actual_hours }}h</strong></div>{% endif %}
         </div>
       </div>
 
       <div class="tf-card mb-3">
-        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-people"></i>Người thực hiện</h2></div>
+        <div class="tf-card-head"><h2 class="section-title">Người thực hiện</h2></div>
         <div class="tf-card-body tight">
           {% for u in task.assignees.all %}
             <div class="list-row">
@@ -182,7 +181,7 @@
       </div>
 
       <div class="tf-card">
-        <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-clock-history"></i>Lịch sử trạng thái</h2></div>
+        <div class="tf-card-head"><h2 class="section-title">Lịch sử trạng thái</h2></div>
         <div class="tf-card-body">
           <div class="timeline">
             {% for h in status_history %}

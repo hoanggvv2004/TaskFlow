@@ -1,6 +1,7 @@
 import json
 import logging
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -19,6 +20,7 @@ from core.permissions import (
     can_comment_task,
     can_manage_subtask,
     can_manage_project,
+    can_toggle_subtask,
     can_update_task,
     can_view_project,
     can_view_task,
@@ -234,7 +236,7 @@ def task_delete(request, task_id):
     task = get_object_or_404(Task, pk=task_id)
     project_id = task.project_id
     delete_task(task, request.user)
-    messages.success(request, "Đã lưu trữ nhiệm vụ.")
+    messages.success(request, "Đã xóa nhiệm vụ.")
     return redirect("projects:tasks", project_id=project_id)
 
 
@@ -265,10 +267,31 @@ def task_detail(request, task_id):
             "can_manage": can_manage_project(request.user, task.project),
             "can_update": can_update_task(request.user, task),
             "can_manage_subtask": can_manage_subtask(request.user, task),
+            "can_toggle_subtask": can_toggle_subtask(request.user, task),
             "can_comment": can_comment_task(request.user, task),
             "statuses": allowed_targets(task, request.user, statuses, rules, workflow_actor(request.user, task.project)),
         },
     )
+
+
+@login_required
+@require_POST
+def update_actual_hours(request, task_id):
+    task = get_object_or_404(Task.objects.select_related("project"), pk=task_id)
+    if not can_update_task(request.user, task):
+        raise PermissionDenied("Bạn không có quyền cập nhật số giờ thực tế.")
+    raw = (request.POST.get("actual_hours") or "").strip().replace(",", ".")
+    try:
+        hours = Decimal(raw)
+        if not hours.is_finite() or hours < 0 or hours > Decimal("99999.9") or hours != hours.quantize(Decimal("0.1")):
+            raise InvalidOperation
+    except InvalidOperation:
+        messages.error(request, "Số giờ thực tế phải từ 0 đến 99.999,9 và tối đa một chữ số thập phân.")
+        return redirect("tasks:detail", task_id=task.pk)
+    task.actual_hours = hours
+    task.save(update_fields=["actual_hours", "updated_at"])
+    messages.success(request, "Đã cập nhật số giờ thực tế.")
+    return redirect("tasks:detail", task_id=task.pk)
 
 
 @login_required
@@ -379,7 +402,7 @@ def ajax_subtask_add(request, task_id):
         "success": True, "id": item.id, "title": item.title, "is_completed": item.is_completed,
         "html": render_to_string(
             "tasks/subtask_item.html",
-            {"item": item, "can_update": True, "can_manage_subtask": True},
+            {"item": item, "can_update": can_toggle_subtask(request.user, task), "can_manage_subtask": True},
         ),
     })
 
@@ -390,8 +413,8 @@ def ajax_subtask_add(request, task_id):
 def ajax_subtask_toggle(request, item_id):
     item = get_object_or_404(SubTask.objects.select_related("task__project"), pk=item_id)
     task = locked_task(item.task)
-    if not can_update_task(request.user, task):
-        return _json_error("Bạn không có quyền cập nhật subtask.", 403)
+    if not can_toggle_subtask(request.user, task):
+        return _json_error("Chỉ người được giao nhiệm vụ mới được đánh dấu hoàn thành việc con.", 403)
     item = get_object_or_404(SubTask.objects.select_for_update(), pk=item_id, task=task)
     item.is_completed = not item.is_completed
     item.save(update_fields=["is_completed"])

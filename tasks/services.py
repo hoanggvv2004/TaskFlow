@@ -194,7 +194,7 @@ def edit_task(task, actor, cleaned, assignee_ids, confirm_outside=False):
     if not can_manage_project(actor, task.project):
         raise PermissionDenied("Chỉ quản lý mới được sửa công việc.")
     editable = ("title", "description", "task_type", "start_date", "due_date",
-                "estimated_hours", "actual_hours", "progress")
+                "estimated_hours", "progress")
     if "priority" in cleaned:
         task.set_priority(cleaned["priority"], actor)
     previous_type = task.task_type_id
@@ -213,8 +213,22 @@ def edit_task(task, actor, cleaned, assignee_ids, confirm_outside=False):
 def delete_task(task, actor):
     task = locked_task(task)
     if not can_manage_project(actor, task.project):
-        raise PermissionDenied("Chỉ quản lý mới được lưu trữ công việc.")
-    task.delete()
+        raise PermissionDenied("Chỉ quản lý mới được xóa nhiệm vụ.")
+    project, code, title = task.project, task.code, task.title
+    file_names = [d.file.name for d in task.documents.all() if d.file]
+    storage = Document._meta.get_field("file").storage
+    # Xóa vĩnh viễn nhiệm vụ cùng việc con, bình luận, tệp, lịch sử liên quan (xóa theo cascade).
+    task.hard_delete()
+    log_activity(actor, "task_deleted", f"{actor.get_display_name()} đã xóa nhiệm vụ {code} · {title}.", project=project)
+
+    def _remove_files():
+        for name in file_names:
+            try:
+                storage.delete(name)
+            except Exception:
+                logger.warning("Không xóa được tệp %s", name)
+
+    transaction.on_commit(_remove_files)
 
 
 @transaction.atomic

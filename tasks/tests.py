@@ -473,7 +473,7 @@ class TaskWorkflowTests(TestCase):
             "actual_hours": "0",
             "progress": "0",
         }
-        for field in ("estimated_hours", "actual_hours"):
+        for field in ("estimated_hours",):
             form = TaskForm(data={**base_data, field: "-1"}, project=self.project)
             self.assertFalse(form.is_valid())
             self.assertEqual(form.errors[field], ["Số giờ không được âm."])
@@ -497,9 +497,33 @@ class TaskWorkflowTests(TestCase):
         assigned = TaskForm(data=assigned_data, project=self.project)
         self.assertTrue(assigned.is_valid(), assigned.errors)
 
-        over_precision = TaskForm(data={**base_data, "actual_hours": "100000"}, project=self.project)
-        self.assertFalse(over_precision.is_valid())
-        self.assertIn("Số giờ không được vượt quá", over_precision.errors["actual_hours"][0])
+        self.assertNotIn("actual_hours", TaskForm(project=self.project).fields)
+
+    def test_only_assignee_can_toggle_subtask(self):
+        from tasks.models import SubTask
+
+        item = SubTask.objects.create(task=self.task, title="Việc con", created_by=self.manager)
+        url = reverse("tasks:ajax_subtask_toggle", args=[item.pk])
+        assign_users(self.task, [self.member.id], self.manager)
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.post(url).status_code, 200)
+        item.refresh_from_db()
+        self.assertTrue(item.is_completed)
+
+    def test_assignee_updates_actual_hours_but_outsider_cannot(self):
+        url = reverse("tasks:update_hours", args=[self.task.pk])
+        assign_users(self.task, [self.member.id], self.manager)
+        self.client.force_login(self.member)
+        self.client.post(url, {"actual_hours": "100000"})
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.actual_hours, 0)
+        self.client.post(url, {"actual_hours": "6.5"})
+        self.task.refresh_from_db()
+        self.assertEqual(str(self.task.actual_hours), "6.5")
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.post(url, {"actual_hours": "1"}).status_code, 403)
 
     def test_cannot_assign_outsider(self):
         from django.core.exceptions import ValidationError

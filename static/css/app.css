@@ -554,7 +554,7 @@ a:hover > .brand-logo, .sidebar-brand:hover .brand-logo, .auth-brand:hover .bran
 .meta-grid .meta-item strong { font-weight: 600; font-size: 13.5px; color: var(--text); }
 .kv { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border-2); font-size: 13.5px; }
 .kv:last-child { border-bottom: 0; }
-.kv span { color: var(--text-3); }
+.kv > span:first-child { color: var(--text-3); }
 .kv strong { font-weight: 600; }
 
 /* Tabs */
