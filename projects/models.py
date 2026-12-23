@@ -56,7 +56,7 @@ class Project(TimeStampedModel, SoftDeleteModel):
     description = models.TextField(blank=True)
     category = models.CharField(max_length=80, blank=True)
     department = models.ForeignKey(
-        "accounts.Department", verbose_name="Phòng phụ trách", null=True, blank=True,
+        "accounts.Department", verbose_name="Phòng ban chủ trì", null=True, blank=True,
         on_delete=models.PROTECT, related_name="projects",
     )
     start_date = models.DateField()
@@ -329,8 +329,8 @@ class ProjectPriority(models.Model):
 
 class ProjectMember(models.Model):
     class Role(models.TextChoices):
-        OWNER = "OWNER", "Chủ dự án"
-        MANAGER = "MANAGER", "Quản lý dự án"
+        OWNER = "OWNER", "Trưởng dự án"
+        MANAGER = "MANAGER", "Phó dự án"
         MEMBER = "MEMBER", "Thành viên"
         VIEWER = "VIEWER", "Người xem"
 

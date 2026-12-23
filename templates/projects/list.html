@@ -50,7 +50,7 @@
     {% if departments %}
       <div style="width: 180px; max-width: 100%">
         <label for="id_department" class="form-label">Phòng ban</label>
-        <select class="form-select" id="id_department" name="department" aria-label="Phòng phụ trách">
+        <select class="form-select" id="id_department" name="department" aria-label="Phòng ban chủ trì">
           <option value="">Mọi phòng ban</option>
           {% for department in departments %}<option value="{{ department.pk }}" {% if department_id == department.pk %}selected{% endif %}>{{ department.name }}</option>{% endfor %}
         </select>

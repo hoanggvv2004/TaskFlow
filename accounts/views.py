@@ -11,6 +11,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -261,6 +262,26 @@ def department_member_remove(request, department_id, user_id):
             user.save(update_fields=["department"])
             messages.success(request, f"Đã xóa {user.get_display_name()} khỏi phòng.")
     return redirect("accounts:department_detail", department_id=department.pk)
+
+
+@login_required
+@require_POST
+def department_delete(request, department_id):
+    _require_admin(request.user)
+    department = get_object_or_404(Department, pk=department_id)
+    name = department.name
+    try:
+        with transaction.atomic():
+            department.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            f"Không thể xóa phòng {name} vì vẫn còn nhân sự hoặc dự án thuộc phòng. "
+            "Hãy chuyển họ sang phòng khác hoặc chuyển dự án trước.",
+        )
+        return redirect("accounts:departments")
+    messages.success(request, f"Đã xóa phòng ban {name}.")
+    return redirect("accounts:departments")
 
 
 @login_required

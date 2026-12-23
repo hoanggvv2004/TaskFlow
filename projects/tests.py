@@ -11,6 +11,7 @@ from accounts.models import Department, User
 from core.models import Priority, Status
 from projects.models import Project, ProjectMember, ProjectPriority, ProjectStatus
 from projects.services import add_project_member, create_project, eligible_project_users
+from core.permissions import is_task_assignee
 from tasks.services import assign_users, create_task
 
 
@@ -309,17 +310,45 @@ class DepartmentFlowTests(TestCase):
         restored = create_project(self.admin, {**self.data, "name": "Dự án truyền thông", "department": self.marketing})
         self.assertEqual(restored.department, self.marketing)
 
-    def test_member_and_task_assignment_rules_block_other_department(self):
-        with self.assertRaises(ValueError):
-            add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.head)
-        ProjectMember.objects.create(project=self.project, user=self.outsider, role=ProjectMember.Role.MEMBER)
-        task = create_task(self.head, self.project, {"title": "Kiểm tra", "priority": self.task_priority})
-        with self.assertRaises(ValidationError):
-            assign_users(task, [self.outsider.pk], self.head)
+    def test_other_department_staff_can_join_and_be_assigned(self):
+        mkt_head = User.objects.create_user("mkt-head", "mkt-head@test.local", department=self.marketing)
+        self.marketing.manager = mkt_head
+        self.marketing.save(update_fields=["manager"])
+        add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.head)
+        self.assertTrue(ProjectMember.objects.filter(project=self.project, user=self.outsider).exists())
+        self.assertTrue(mkt_head.notifications.filter(title__contains="phòng bạn").exists())
+        task = create_task(self.head, self.project, {"title": "Phối hợp", "priority": self.task_priority})
+        assign_users(task, [self.outsider.pk], self.head)
+        self.assertTrue(task.assignments.filter(user=self.outsider).exists())
         self.client.force_login(self.head)
         response = self.client.get(reverse("tasks:create"), {"project": self.project.pk})
-        self.assertIn(self.staff.pk, list(response.context["form"].fields["assignees"].queryset.values_list("user_id", flat=True)))
-        self.assertNotIn(self.outsider.pk, list(response.context["form"].fields["assignees"].queryset.values_list("user_id", flat=True)))
+        ids = list(response.context["form"].fields["assignees"].queryset.values_list("user_id", flat=True))
+        self.assertIn(self.staff.pk, ids)
+        self.assertIn(self.outsider.pk, ids)
+        self.assertTrue(is_task_assignee(self.outsider, task))
+
+    def test_only_project_lead_manages_deputies(self):
+        from projects.services import change_member_role, remove_project_member
+
+        Role = ProjectMember.Role
+        deputy = add_project_member(self.project, self.outsider, Role.MANAGER, self.head)
+        change_member_role(self.project, ProjectMember.objects.get(project=self.project, user=self.staff), Role.MANAGER, self.head)
+        other = User.objects.create_user("other-dep", "other-dep@test.local", department=self.tech)
+        # Phó dự án vẫn quản lý được Thành viên và Người xem.
+        member = add_project_member(self.project, other, Role.MEMBER, self.staff)
+        change_member_role(self.project, member, Role.VIEWER, self.staff)
+        # Nhưng không được đụng tới Phó dự án.
+        with self.assertRaises(PermissionDenied):
+            change_member_role(self.project, member, Role.MANAGER, self.staff)
+        with self.assertRaises(PermissionDenied):
+            change_member_role(self.project, deputy, Role.MEMBER, self.staff)
+        with self.assertRaises(PermissionDenied):
+            remove_project_member(self.project, deputy, self.staff)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.post(reverse("projects:member_remove", args=[self.project.pk, deputy.pk])).status_code, 403)
+        # Trưởng dự án thì được.
+        change_member_role(self.project, deputy, Role.MEMBER, self.head)
+        self.assertEqual(ProjectMember.objects.get(pk=deputy.pk).role, Role.MEMBER)
 
     def test_user_edit_assigns_department(self):
         self.client.force_login(self.admin)

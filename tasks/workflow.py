@@ -72,8 +72,7 @@ def workflow_actor(user, project):
     return (
         can_manage_project(user, project),
         bool(not project.archived_at and not project.is_deleted and membership
-             and membership.role != ProjectMember.Role.VIEWER
-             and (not project.department_id or user.department_id == project.department_id)),
+             and membership.role != ProjectMember.Role.VIEWER),
     )
 
 

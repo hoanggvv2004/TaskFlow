@@ -22,7 +22,15 @@
         <td><a href="{% url 'accounts:admin_users' %}?department={{ department.pk }}">{{ department.staff_count }} người</a></td>
         <td><a href="{% url 'projects:list' %}?department={{ department.pk }}&amp;lifecycle=all">{{ department.project_count }} dự án</a></td>
         <td><span class="{% if department.is_active %}badge-success{% else %}badge-muted{% endif %} badge-dot">{{ department.is_active|yesno:"Đang hoạt động,Ngừng hoạt động" }}</span></td>
-        <td class="text-end"><a class="btn btn-light btn-sm" href="{% url 'accounts:department_edit' department.pk %}"><i class="bi bi-pencil"></i> Chỉnh sửa</a></td>
+        <td class="text-end">
+          <div class="d-inline-flex gap-2 justify-content-end">
+            <a class="btn btn-light btn-sm" href="{% url 'accounts:department_edit' department.pk %}"><i class="bi bi-pencil"></i> Chỉnh sửa</a>
+            <form method="post" action="{% url 'accounts:department_delete' department.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-light btn-sm" title="Xóa phòng ban" data-confirm="Xóa phòng ban?" data-confirm-text="Phòng {{ department.name }} sẽ bị xóa vĩnh viễn. Chỉ xóa được khi phòng không còn nhân sự và dự án."><i class="bi bi-trash"></i> Xóa</button>
+            </form>
+          </div>
+        </td>
       </tr>
       {% empty %}
         <tr><td colspan="6" class="p-0">{% include "components/empty.html" with icon="bi-diagram-3" title="Chưa có phòng ban" text="Tạo phòng rồi gán nhân sự trong trang Users." %}</td></tr>

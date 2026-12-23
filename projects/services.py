@@ -4,7 +4,9 @@ from django.utils import timezone
 
 from accounts.models import Department, User
 from activity.services import log_activity
-from core.permissions import can_create_project, can_edit_project_settings, can_manage_project, is_admin
+from core.permissions import (
+    can_create_project, can_edit_project_settings, can_manage_deputies, can_manage_project, is_admin,
+)
 from notifications.models import Notification
 from notifications.services import notify
 from projects.models import Project, ProjectMember
@@ -40,7 +42,7 @@ def change_project_lifecycle(project_id, actor, action):
         raise ValueError("Thao tác vòng đời không hợp lệ.")
     project = lock_project(project_id)
     if not can_edit_project_settings(actor, project):
-        raise PermissionDenied("Chỉ Owner hoặc Admin mới thay đổi vòng đời dự án.")
+        raise PermissionDenied("Chỉ Trưởng dự án hoặc Admin mới thay đổi vòng đời dự án.")
     if action == "delete":
         if project_has_work(project):
             raise ValidationError("Dự án đã phát sinh công việc hoặc tài liệu. Hãy lưu trữ dự án.")
@@ -91,17 +93,17 @@ def create_project(owner, cleaned, cover=None):
 
 def eligible_project_users(project):
     users = User.objects.filter(is_active=True).exclude(role=User.Role.ADMIN).exclude(is_superuser=True)
-    if project.department_id:
-        users = users.filter(department_id=project.department_id)
     return users
 
 
 @transaction.atomic
 def add_project_member(project, user, role, added_by):
     project = lock_managed_project(project.pk, added_by)
+    if role == ProjectMember.Role.MANAGER and not can_manage_deputies(added_by, project):
+        raise PermissionDenied("Chỉ Trưởng dự án mới thêm được Phó dự án.")
     user = eligible_project_users(project).select_for_update().filter(pk=user.pk).first()
     if not user:
-        raise ValueError("Chỉ thêm nhân sự đang hoạt động thuộc phòng phụ trách dự án.")
+        raise ValueError("Chỉ thêm được nhân sự đang hoạt động.")
     member, created = ProjectMember.objects.get_or_create(
         project=project,
         user=user,
@@ -122,6 +124,16 @@ def add_project_member(project, user, role, added_by):
         f"{added_by.get_display_name()} đã thêm bạn vào {project.name}.",
         project.get_absolute_url(),
     )
+    # Mời người phòng khác: báo cho trưởng phòng của người đó biết.
+    head = user.department.manager if user.department_id else None
+    if head and head.pk not in {user.pk, added_by.pk} and user.department_id != project.department_id:
+        notify(
+            head,
+            Notification.Type.PROJECT_MEMBER_ADDED,
+            "Nhân sự phòng bạn được mời vào dự án",
+            f"{user.get_display_name()} được thêm vào dự án {project.name} do phòng khác chủ trì.",
+            project.get_absolute_url(),
+        )
     return member
 
 
@@ -129,8 +141,10 @@ def add_project_member(project, user, role, added_by):
 def remove_project_member(project, member, actor):
     project = lock_managed_project(project.pk, actor)
     member = project.members.get(pk=member.pk)
+    if member.role == ProjectMember.Role.MANAGER and not can_manage_deputies(actor, project):
+        raise PermissionDenied("Chỉ Trưởng dự án mới xóa được Phó dự án.")
     if member.role == ProjectMember.Role.OWNER:
-        raise ValueError("Không thể xóa Project Owner khi chưa chuyển quyền.")
+        raise ValueError("Không thể xóa Trưởng dự án khi chưa chuyển quyền.")
     if member.user_id == project.owner_id:
         raise ValueError("Không thể xóa chủ sở hữu dự án khi chưa chuyển quyền.")
     if project.tasks.open_tasks().filter(assignments__user_id=member.user_id).exists():
@@ -149,10 +163,12 @@ def remove_project_member(project, member, actor):
 def change_member_role(project, member, role, actor):
     project = lock_managed_project(project.pk, actor)
     member = project.members.get(pk=member.pk)
+    if ProjectMember.Role.MANAGER in (member.role, role) and not can_manage_deputies(actor, project):
+        raise PermissionDenied("Chỉ Trưởng dự án mới bổ nhiệm hoặc thay đổi Phó dự án.")
     if member.role == ProjectMember.Role.OWNER and role != ProjectMember.Role.OWNER:
-        raise ValueError("Không thể hạ quyền Owner khi chưa chuyển quyền sở hữu.")
+        raise ValueError("Không thể hạ quyền Trưởng dự án khi chưa chuyển chức.")
     if role == ProjectMember.Role.OWNER and member.user_id != project.owner_id:
-        raise ValueError("Hãy dùng chức năng chuyển quyền sở hữu.")
+        raise ValueError("Hãy dùng chức năng chuyển chức Trưởng dự án.")
     if role == ProjectMember.Role.VIEWER and project.tasks.open_tasks().filter(assignments__user_id=member.user_id).exists():
         raise ValueError("Hãy chuyển công việc đang phân công trước khi đổi sang Viewer.")
     old = member.get_role_display()
@@ -173,7 +189,7 @@ def change_member_role(project, member, role, actor):
 def transfer_owner(project, new_owner, actor):
     project = lock_managed_project(project.pk, actor)
     if not can_edit_project_settings(actor, project):
-        raise PermissionDenied("Chỉ Owner hoặc Admin mới chuyển quyền sở hữu.")
+        raise PermissionDenied("Chỉ Trưởng dự án hoặc Admin mới chuyển chức Trưởng dự án.")
     old_owner = project.owner
     current = ProjectMember.objects.filter(project=project, user=old_owner).first()
     incoming = ProjectMember.objects.filter(project=project, user=new_owner).first()
@@ -195,7 +211,7 @@ def transfer_owner(project, new_owner, actor):
     log_activity(
         actor,
         "owner_transferred",
-        f"Quyền sở hữu dự án được chuyển cho {new_owner.get_display_name()}.",
+        f"Chức Trưởng dự án được chuyển cho {new_owner.get_display_name()}.",
         project=project,
         old_value=old_owner.get_display_name(),
         new_value=new_owner.get_display_name(),

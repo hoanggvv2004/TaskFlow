@@ -20,6 +20,7 @@ urlpatterns = [
     path("departments/<int:department_id>/members/<int:user_id>/remove/", views.department_member_remove, name="department_member_remove"),
     path("departments/create/", views.department_form, name="department_create"),
     path("departments/<int:department_id>/edit/", views.department_form, name="department_edit"),
+    path("departments/<int:department_id>/delete/", views.department_delete, name="department_delete"),
     path("users/", views.admin_user_list, name="admin_users"),
     path("users/create/", views.admin_user_create, name="admin_user_create"),
     path("users/<int:user_id>/", views.user_detail, name="user_detail"),

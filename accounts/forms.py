@@ -183,6 +183,17 @@ class PasswordResetConfirmForm(SetPasswordForm):
         self.fields["new_password1"].widget.attrs.update({"class": "form-control"})
         self.fields["new_password2"].widget.attrs.update({"class": "form-control"})
 
+    def clean_new_password1(self):
+        password = self.cleaned_data.get("new_password1")
+        if password and len(password) < 8:
+            raise ValidationError("Mật khẩu phải có ít nhất 8 ký tự.")
+        return password
+
+    def validate_password_for_user(self, user, password_field_name="password2"):
+        # Bỏ qua AUTH_PASSWORD_VALIDATORS của Django (giống form đăng ký / đổi mật khẩu);
+        # chỉ giữ kiểm tra độ dài và khớp xác nhận.
+        return
+
 
 class AdminUserForm(forms.ModelForm):
     password = forms.CharField(

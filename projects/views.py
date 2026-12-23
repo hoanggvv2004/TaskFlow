@@ -174,7 +174,7 @@ def project_edit(request, project_id):
 def project_lifecycle(request, project_id, action):
     project = get_object_or_404(Project, pk=project_id)
     if not can_edit_project_settings(request.user, project):
-        raise PermissionDenied("Chỉ Owner hoặc Admin mới thay đổi vòng đời dự án.")
+        raise PermissionDenied("Chỉ Trưởng dự án hoặc Admin mới thay đổi vòng đời dự án.")
     if action == "delete" and request.POST.get("code", "").strip() != project.code:
         messages.error(request, "Nhập đúng mã dự án để xác nhận xóa.")
         return redirect("projects:settings", project_id=project.pk)
@@ -268,7 +268,7 @@ def project_kanban(request, project_id):
 def project_members(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
     _require_view(request.user, project)
-    form = ProjectMemberForm(project=project)
+    form = ProjectMemberForm(project=project, actor=request.user)
     query = (request.GET.get("q") or "").strip()
     members = project.members.select_related("user", "added_by")
     if query:
@@ -287,7 +287,7 @@ def project_members(request, project_id):
 def member_add(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
     _require_manage(request.user, project)
-    form = ProjectMemberForm(request.POST, project=project)
+    form = ProjectMemberForm(request.POST, project=project, actor=request.user)
     if form.is_valid():
         try:
             add_project_member(project, form.cleaned_data["user"], form.cleaned_data["role"], request.user)
@@ -391,7 +391,7 @@ def project_settings(request, project_id):
 def project_transfer_owner(request, project_id):
     project = get_object_or_404(Project, pk=project_id)
     if not can_edit_project_settings(request.user, project) and not is_admin(request.user):
-        raise PermissionDenied("Chỉ Owner hoặc Admin mới chuyển quyền sở hữu.")
+        raise PermissionDenied("Chỉ Trưởng dự án hoặc Admin mới chuyển chức Trưởng dự án.")
     member = get_object_or_404(ProjectMember, pk=request.POST.get("member_id"), project=project)
     transfer_owner(project, member.user, request.user)
     messages.success(request, "Đã chuyển quyền sở hữu dự án.")

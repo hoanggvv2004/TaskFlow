@@ -167,7 +167,7 @@ def assign_users(task, user_ids, actor):
     eligible_ids = assignable_members(task.project).filter(user_id__in=new_ids).values("user_id")
     users = list(eligible_project_users(task.project).select_for_update().filter(pk__in=eligible_ids).order_by("pk"))
     if new_ids != {user.pk for user in users}:
-        raise ValidationError("Chỉ giao việc cho thành viên đang hoạt động và thuộc phòng phụ trách dự án.")
+        raise ValidationError("Chỉ giao việc cho thành viên đang hoạt động của dự án.")
     for user in users:
         TaskAssignment.objects.create(task=task, user=user, assigned_by=actor)
         log_activity(

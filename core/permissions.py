@@ -65,6 +65,11 @@ def can_edit_project_settings(user, project):
     return bool(membership and membership.role == ProjectMember.Role.OWNER)
 
 
+def can_manage_deputies(user, project):
+    """Chỉ Trưởng dự án (hoặc Admin) được thêm, xóa, đổi vai trò Phó dự án."""
+    return can_manage_project(user, project) and can_edit_project_settings(user, project)
+
+
 def can_create_project(user):
     if is_admin(user):
         return True
@@ -97,8 +102,6 @@ def is_task_assignee(user, task):
         return False
     membership = get_membership(user, task.project)
     if not membership or membership.role == ProjectMember.Role.VIEWER:
-        return False
-    if task.project.department_id and user.department_id != task.project.department_id:
         return False
     return task.assignments.filter(user=user).exists()
 
@@ -133,4 +136,6 @@ def can_remove_member(user, project, target_member):
         return False
     if target_member.role == ProjectMember.Role.OWNER:
         return False
+    if target_member.role == ProjectMember.Role.MANAGER:
+        return can_manage_deputies(user, project)
     return True

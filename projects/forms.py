@@ -1,9 +1,9 @@
 from django import forms
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, When
 
 from accounts.models import Department, User
 from core.models import Priority, Status
-from core.permissions import is_admin
+from core.permissions import can_manage_deputies, is_admin
 from projects.models import Project, ProjectMember
 from projects.services import eligible_project_users
 
@@ -81,20 +81,6 @@ class ProjectForm(forms.ModelForm):
                 field.queryset = Department.objects.none()
                 field.disabled = True
 
-    def clean_department(self):
-        department = self.cleaned_data["department"]
-        if not self.instance.pk or not department or department.pk == self.instance.department_id:
-            return department
-        from tasks.models import Task, TaskAssignment
-
-        tasks = Task.objects.open_tasks().filter(project=self.instance)
-        assigned_ids = TaskAssignment.objects.filter(task__in=tasks).values("user_id")
-        department_ids = list(User.all_objects.select_for_update().filter(pk__in=assigned_ids)
-                              .order_by("pk").values_list("department_id", flat=True))
-        if any(current != department.pk for current in department_ids):
-            raise forms.ValidationError("Hãy bàn giao công việc đang mở cho người thuộc phòng mới trước khi đổi phòng.")
-        return department
-
     def clean(self):
         cleaned = super().clean()
         start = cleaned.get("start_date")
@@ -116,10 +102,20 @@ class ProjectMemberForm(forms.Form):
         label="Vai trò",
     )
 
-    def __init__(self, *args, project, **kwargs):
+    def __init__(self, *args, project, actor=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["user"].queryset = eligible_project_users(project).exclude(project_memberships__project=project)
-        self.fields["user"].label_from_instance = lambda user: f"{user.get_display_name()} (@{user.username})"
+        if actor is not None and not can_manage_deputies(actor, project):
+            self.fields["role"].choices = [c for c in self.fields["role"].choices if c[0] != ProjectMember.Role.MANAGER]
+        users = eligible_project_users(project).exclude(project_memberships__project=project).select_related("department")
+        if project.department_id:
+            # Người cùng phòng ban chủ trì xếp trước, người phòng khác vẫn mời được.
+            users = users.annotate(
+                other_department=Case(When(department_id=project.department_id, then=0), default=1, output_field=IntegerField())
+            ).order_by("other_department", "first_name", "username")
+        self.fields["user"].queryset = users
+        self.fields["user"].label_from_instance = lambda user: (
+            f"{user.get_display_name()} (@{user.username})" + (f" · {user.department.name}" if user.department_id else "")
+        )
 
 
 class ProjectFilterForm(forms.Form):
