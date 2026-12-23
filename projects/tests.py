@@ -365,6 +365,36 @@ class DepartmentFlowTests(TestCase):
         self.assertIn(self.project.name, note.message)
         self.assertEqual(note.url, reverse("projects:list"))
 
+    def test_member_is_notified_when_role_changes(self):
+        from projects.services import change_member_role
+
+        Role = ProjectMember.Role
+        member = add_project_member(self.project, self.outsider, Role.MEMBER, self.head)
+        notes = self.outsider.notifications.filter(type="PROJECT_UPDATED")
+        # Chọn lại đúng vai trò cũ thì không gửi thông báo.
+        change_member_role(self.project, member, Role.MEMBER, self.head)
+        self.assertFalse(notes.exists())
+        change_member_role(self.project, member, Role.VIEWER, self.head)
+        note = notes.get()
+        self.assertIn("từ Thành viên sang Người xem", note.message)
+        self.assertEqual(note.url, self.project.get_absolute_url())
+
+    def test_owner_transfer_notifies_people_involved(self):
+        from projects.services import transfer_owner
+
+        new_notes = self.outsider.notifications.filter(title="Bạn là Trưởng dự án mới")
+        old_notes = self.head.notifications.filter(type="PROJECT_UPDATED")
+        add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.head)
+        # Trưởng dự án tự chuyển chức: chỉ báo cho người nhận.
+        transfer_owner(self.project, self.outsider, self.head)
+        self.assertEqual(new_notes.count(), 1)
+        self.assertFalse(old_notes.exists())
+        # Admin chuyển chức: báo cho cả hai người.
+        self.project.refresh_from_db()
+        transfer_owner(self.project, self.head, self.admin)
+        self.assertTrue(old_notes.filter(title="Bạn là Trưởng dự án mới").exists())
+        self.assertTrue(self.outsider.notifications.filter(title="Bạn không còn là Trưởng dự án").exists())
+
     def test_user_edit_assigns_department(self):
         self.client.force_login(self.admin)
         data = {"username": self.outsider.username, "email": self.outsider.email,
