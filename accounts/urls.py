@@ -18,6 +18,7 @@ urlpatterns = [
     path("departments/<int:department_id>/", views.department_detail, name="department_detail"),
     path("departments/<int:department_id>/members/add/", views.department_member_add, name="department_member_add"),
     path("departments/<int:department_id>/members/<int:user_id>/remove/", views.department_member_remove, name="department_member_remove"),
+    path("departments/<int:department_id>/members/<int:user_id>/role/", views.department_role, name="department_role"),
     path("departments/create/", views.department_form, name="department_create"),
     path("departments/<int:department_id>/edit/", views.department_form, name="department_edit"),
     path("departments/<int:department_id>/delete/", views.department_delete, name="department_delete"),

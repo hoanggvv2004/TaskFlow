@@ -37,7 +37,11 @@ class Command(BaseCommand):
                 name=f"{room_name} (Demo)",
             )
             people = {}
-            for kind, name, role in [("lead", lead_name, User.Role.PROJECT_MANAGER), ("staff", staff_name, User.Role.MEMBER)]:
+            for kind, name, role in [
+                ("lead", lead_name, User.Role.PROJECT_MANAGER),
+                ("deputy", f"Phó {lead_name}", User.Role.PROJECT_MANAGER),
+                ("staff", staff_name, User.Role.MEMBER),
+            ]:
                 username = f"demo-{key}-{kind}"
                 email = f"{username}@projecthub.local"
                 user = User.all_objects.filter(username=username).first()
@@ -54,7 +58,8 @@ class Command(BaseCommand):
             lead, staff = people["lead"], people["staff"]
             if department.manager_id is None:
                 department.manager = lead
-                department.save(update_fields=["manager"])
+                department.deputy = people["deputy"]
+                department.save(update_fields=["manager", "deputy"])
             project = Project.objects.filter(department=department, owner=lead, name=project_name).first()
             if project is None:
                 project = create_project(lead, {

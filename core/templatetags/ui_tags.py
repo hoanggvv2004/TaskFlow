@@ -66,6 +66,7 @@ def notif_icon(ntype):
         "PROJECT_MEMBER_REMOVED": "bi-person-dash",
         "PROJECT_UPDATED": "bi-folder2",
         "TASK_COMPLETED": "bi-check2-circle",
+        "DEPARTMENT_ROLE": "bi-diagram-3",
     }.get(ntype, "bi-bell")
 
 
@@ -83,6 +84,7 @@ def notif_tone(ntype):
         "PROJECT_MEMBER_REMOVED": "tone-danger",
         "PROJECT_UPDATED": "tone-muted",
         "TASK_COMPLETED": "tone-success",
+        "DEPARTMENT_ROLE": "tone-info",
     }.get(ntype, "tone-muted")
 
 

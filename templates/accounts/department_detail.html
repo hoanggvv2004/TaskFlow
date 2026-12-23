@@ -14,15 +14,16 @@
     <a class="btn btn-light" href="{% url 'accounts:department_edit' department.pk %}"><i class="bi bi-pencil"></i> Chỉnh sửa</a>
   </div>
 </div>
+{% if department.leadership_gap == "head" %}
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> Thiếu trưởng phòng</div>
+{% elif department.leadership_gap == "deputy" %}
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> Thiếu phó phòng</div>
+{% endif %}
+{% if department.description %}
 <section class="tf-card mb-3">
-  <div class="tf-card-body">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <span class="text-muted">Trưởng phòng</span>
-      <strong>{{ department.manager.get_display_name|default:"Chưa bổ nhiệm" }}</strong>
-    </div>
-    {% if department.description %}<p class="mb-0 mt-2">{{ department.description|linebreaksbr }}</p>{% endif %}
-  </div>
+  <div class="tf-card-body"><p class="mb-0">{{ department.description|linebreaksbr }}</p></div>
 </section>
+{% endif %}
 <div class="row g-3">
   <section class="col-lg-6">
     <div class="tf-card h-100">
@@ -43,12 +44,25 @@
             <div class="grow"><span class="title"><a href="{% url 'accounts:user_detail' person.pk %}">{{ person.get_display_name }}</a></span><span class="meta">@{{ person.username }}{% if person.job_title %} · {{ person.job_title }}{% endif %}</span></div>
             {% if person.pk == department.manager_id %}
               <span class="badge-info">Trưởng phòng</span>
-            {% else %}
-              <form method="post" action="{% url 'accounts:department_member_remove' department.pk person.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-light btn-sm btn-icon" title="Xóa khỏi phòng" data-confirm="Xóa khỏi phòng?" data-confirm-text="{{ person.get_display_name }} sẽ không còn thuộc phòng {{ department.name }}."><i class="bi bi-person-dash"></i></button>
+            {% elif person.pk == department.deputy_id %}
+              <span class="badge-success">Phó phòng</span>
+            {% endif %}
+            {% if person.role == "PROJECT_MANAGER" and person.pk != department.manager_id %}
+              {% if person.pk != department.deputy_id %}
+              <form method="post" action="{% url 'accounts:department_role' department.pk person.pk %}">
+                {% csrf_token %}<input type="hidden" name="role" value="deputy">
+                <button type="submit" class="btn btn-light btn-sm btn-icon" title="Bổ nhiệm làm phó phòng" data-confirm="Bổ nhiệm phó phòng?" data-confirm-text="{{ person.get_display_name }} sẽ là phó phòng, thay người đang giữ chức (nếu có)."><i class="bi bi-person-up"></i></button>
+              </form>
+              {% endif %}
+              <form method="post" action="{% url 'accounts:department_role' department.pk person.pk %}">
+                {% csrf_token %}<input type="hidden" name="role" value="head">
+                <button type="submit" class="btn btn-light btn-sm btn-icon" title="Bổ nhiệm làm trưởng phòng" data-confirm="Bổ nhiệm trưởng phòng?" data-confirm-text="{{ person.get_display_name }} sẽ là trưởng phòng mới; phó phòng được giữ nguyên (hoặc hoán đổi nếu họ đang là phó phòng)."><i class="bi bi-award"></i></button>
               </form>
             {% endif %}
+            <form method="post" action="{% url 'accounts:department_member_remove' department.pk person.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-light btn-sm btn-icon" title="Xóa khỏi phòng" data-confirm="Xóa khỏi phòng?" data-confirm-text="{{ person.get_display_name }} sẽ không còn thuộc phòng {{ department.name }}.{% if person.pk == department.manager_id %} Phó phòng sẽ tự lên làm trưởng phòng.{% elif person.pk == department.deputy_id %} Phòng sẽ thiếu phó phòng.{% endif %}"><i class="bi bi-person-dash"></i></button>
+              </form>
           </div>
         {% empty %}
           <p class="text-muted my-3 px-3">Phòng chưa có nhân sự đang hoạt động.</p>
@@ -72,4 +86,16 @@
     </div>
   </section>
 </div>
+<section class="tf-card mt-3">
+  <div class="tf-card-head"><h2 class="section-title">Lịch sử nhân sự</h2></div>
+  <div class="tf-card-body tight">
+    {% for log in logs %}
+      <div class="list-row">
+        <div class="grow"><span class="title">{{ log.get_action_display }}{% if log.user %}: {{ log.user.get_display_name }}{% endif %}</span><span class="meta">{{ log.created_at|date:"d/m/Y H:i" }}{% if log.actor %} · bởi {{ log.actor.get_display_name }}{% endif %}{% if log.detail %} · {{ log.detail }}{% endif %}</span></div>
+      </div>
+    {% empty %}
+      <p class="text-muted my-3 px-3">Chưa có thay đổi nhân sự nào được ghi nhận.</p>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

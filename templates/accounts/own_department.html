@@ -20,6 +20,8 @@
       <div class="d-flex flex-wrap align-items-center gap-2">
         <span class="text-muted">Trưởng phòng</span>
         <strong>{{ department.manager.get_display_name|default:"Chưa bổ nhiệm" }}</strong>
+        <span class="text-muted ms-3">Phó phòng</span>
+        <strong>{{ department.deputy.get_display_name|default:"Chưa bổ nhiệm" }}</strong>
       </div>
       {% if department.description %}<p class="mb-0 mt-2">{{ department.description|linebreaksbr }}</p>{% endif %}
     </div>
@@ -33,7 +35,7 @@
             <div class="list-row">
               {% user_avatar person 32 %}
               <div class="grow"><span class="title">{{ person.get_display_name }}</span><span class="meta">@{{ person.username }}{% if person.job_title %} · {{ person.job_title }}{% endif %}</span></div>
-              {% if person.pk == department.manager_id %}<span class="badge-info">Trưởng phòng</span>{% endif %}
+              {% if person.pk == department.manager_id %}<span class="badge-info">Trưởng phòng</span>{% elif person.pk == department.deputy_id %}<span class="badge-success">Phó phòng</span>{% endif %}
             </div>
           {% empty %}
             <p class="text-muted my-3">Phòng chưa có nhân sự đang hoạt động.</p>

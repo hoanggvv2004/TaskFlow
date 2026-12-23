@@ -15,6 +15,7 @@ class Notification(models.Model):
         PROJECT_MEMBER_REMOVED = "PROJECT_MEMBER_REMOVED", "Bị xóa khỏi dự án"
         PROJECT_UPDATED ="PROJECT_UPDATED", "Dự án được cập nhật"
         TASK_COMPLETED = "TASK_COMPLETED", "Nhiệm vụ hoàn thành"
+        DEPARTMENT_ROLE = "DEPARTMENT_ROLE", "Thay đổi nhân sự phòng ban"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     type = models.CharField(max_length=40, choices=Type.choices)

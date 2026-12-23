@@ -12,6 +12,10 @@ class Department(models.Model):
         "accounts.User", verbose_name="Trưởng phòng", null=True, blank=True,
         on_delete=models.SET_NULL, related_name="managed_department",
     )
+    deputy = models.OneToOneField(
+        "accounts.User", verbose_name="Phó phòng", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="deputy_department",
+    )
     description = models.TextField("Mô tả", blank=True)
     is_active = models.BooleanField("Đang hoạt động", default=True)
 
@@ -20,6 +24,42 @@ class Department(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def leadership_gap(self):
+        """Phòng đang thiếu người giữ vai trò nào: "head", "deputy" hoặc None (đủ)."""
+        if not self.manager_id:
+            return "head"
+        if not self.deputy_id:
+            return "deputy"
+        return None
+
+
+class DepartmentLog(models.Model):
+    """Lịch sử nhân sự của phòng: vào, ra, chuyển phòng, đổi trưởng/phó phòng."""
+
+    class Action(models.TextChoices):
+        JOINED = "JOINED", "Vào phòng"
+        LEFT = "LEFT", "Rời phòng"
+        HEAD_APPOINTED = "HEAD_APPOINTED", "Bổ nhiệm trưởng phòng"
+        DEPUTY_APPOINTED = "DEPUTY_APPOINTED", "Bổ nhiệm phó phòng"
+        SUCCESSION = "SUCCESSION", "Phó phòng lên thay trưởng phòng"
+        HEAD_VACATED = "HEAD_VACATED", "Trưởng phòng thôi giữ chức"
+        DEPUTY_VACATED = "DEPUTY_VACATED", "Phó phòng thôi giữ chức"
+
+    department = models.ForeignKey(Department, on_delete=models.CASCADE, related_name="logs")
+    action = models.CharField(max_length=24, choices=Action.choices)
+    user = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    actor = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    detail = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
 
 
 class ActiveUserQuerySet(SoftDeleteQuerySet):
@@ -93,15 +133,21 @@ class User(AbstractUser):
     def get_absolute_url(self):
         return reverse("accounts:user_detail", args=[self.pk])
 
-    def soft_delete(self):
+    def soft_delete(self, actor=None):
+        from accounts.department_services import release_leadership
+
         self.is_deleted = True
         self.is_active = False
         self.deleted_at = timezone.now()
         self.save(update_fields=["is_deleted", "is_active", "deleted_at"])
+        release_leadership(self, actor, "tài khoản bị xóa")
 
-    def lock(self):
+    def lock(self, actor=None):
+        from accounts.department_services import release_leadership
+
         self.is_active = False
         self.save(update_fields=["is_active"])
+        release_leadership(self, actor, "tài khoản bị khóa")
 
     def unlock(self):
         if not self.is_deleted:

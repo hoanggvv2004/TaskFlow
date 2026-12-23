@@ -275,6 +275,9 @@ class DepartmentFlowTests(TestCase):
             "staff", "staff@test.local", department=cls.tech, role=User.Role.PROJECT_MANAGER,
         )
         cls.outsider = User.objects.create_user("outside", "outside@test.local", department=cls.marketing)
+        cls.deputy = User.objects.create_user(
+            "deputy", "deputy@test.local", department=cls.tech, role=User.Role.PROJECT_MANAGER,
+        )
         cls.admin = User.objects.create_user("root-admin", "root-admin@test.local", role=User.Role.ADMIN)
         cls.tech.manager = cls.head
         cls.tech.save(update_fields=["manager"])
@@ -295,9 +298,11 @@ class DepartmentFlowTests(TestCase):
         self.assertContains(self.client.get(reverse("accounts:departments")), self.tech.name)
         fields = {"name": self.tech.name, "is_active": "on"}
         self.assertEqual(self.client.post(url, {**fields, "manager": self.outsider.pk}).status_code, 200)
-        self.assertEqual(self.client.post(url, {**fields, "manager": self.staff.pk}).status_code, 302)
+        self.assertEqual(self.client.post(url, {**fields, "manager": self.staff.pk}).status_code, 200)  # thiếu phó phòng
+        data = {**fields, "manager": self.staff.pk, "deputy": self.deputy.pk}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
         self.tech.refresh_from_db()
-        self.assertEqual(self.tech.manager, self.staff)
+        self.assertEqual((self.tech.manager, self.tech.deputy), (self.staff, self.deputy))
 
     def test_only_department_head_can_open_project_for_their_team(self):
         self.client.force_login(self.staff)
@@ -372,7 +377,7 @@ class DepartmentFlowTests(TestCase):
     def test_manager_sees_department_after_admin_appointment(self):
         self.client.force_login(self.admin)
         self.client.post(reverse("accounts:department_edit", args=[self.tech.pk]), {
-            "name": self.tech.name, "is_active": "on", "manager": self.staff.pk,
+            "name": self.tech.name, "is_active": "on", "manager": self.staff.pk, "deputy": self.deputy.pk,
         })
         self.client.force_login(self.staff)
         dashboard = self.client.get(reverse("dashboard:home"))

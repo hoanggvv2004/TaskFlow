@@ -4,6 +4,7 @@ from django.contrib.auth.forms import SetPasswordForm
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 
+from accounts.department_services import open_task_blocker
 from accounts.models import Department
 
 User = get_user_model()
@@ -244,16 +245,12 @@ class AdminUserForm(forms.ModelForm):
     def clean_department(self):
         department = self.cleaned_data["department"]
         user = self.instance
-        if not user.pk or user.department_id == getattr(department, "pk", None):
+        if not user.pk:
             return department
-        if Department.objects.filter(manager=user).exists():
-            raise ValidationError("Hãy bàn giao vai trò trưởng phòng trước khi chuyển phòng.")
-        from tasks.models import Task
-
-        if Task.objects.open_tasks().filter(
-            assignments__user=user, project__department__isnull=False,
-        ).exclude(project__department=department).exists():
-            raise ValidationError("Hãy bàn giao các công việc còn mở ở phòng cũ trước khi chuyển phòng.")
+        # Trưởng/phó phòng chuyển đi thì phó phòng tự lên thay (xem department_services).
+        message = open_task_blocker(user, getattr(department, "pk", None))
+        if message:
+            raise ValidationError(message)
         return department
 
     def clean(self):
@@ -288,10 +285,11 @@ class AdminUserForm(forms.ModelForm):
 class DepartmentForm(forms.ModelForm):
     class Meta:
         model = Department
-        fields = ["name", "manager", "description"]
+        fields = ["name", "manager", "deputy", "description"]
         widgets = {
             "name": forms.TextInput(attrs={"class": "form-control"}),
             "manager": forms.Select(attrs={"class": "form-select"}),
+            "deputy": forms.Select(attrs={"class": "form-select"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
         }
         error_messages = {
@@ -304,12 +302,32 @@ class DepartmentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, label_suffix="", **kwargs)
-        # Chỉ quản lý dự án đang hoạt động, chưa làm trưởng phòng nơi khác mới được chọn.
-        self.fields["manager"].queryset = User.objects.filter(
-            role=User.Role.PROJECT_MANAGER, is_active=True,
-        ).filter(
-            Q(managed_department__isnull=True) | Q(managed_department=self.instance.pk or None)
+        # Chỉ quản lý dự án đang hoạt động, chưa giữ chức trưởng/phó phòng nơi khác mới được chọn.
+        own = self.instance.pk or None
+        eligible = User.objects.filter(role=User.Role.PROJECT_MANAGER, is_active=True).filter(
+            Q(managed_department__isnull=True) | Q(managed_department=own),
+            Q(deputy_department__isnull=True) | Q(deputy_department=own),
         ).order_by("first_name", "username")
-        self.fields["manager"].empty_label = "Chưa bổ nhiệm"
-        self.fields["manager"].label_from_instance = lambda user: f"{user.get_display_name()} (@{user.username})"
+        for name, empty in (("manager", "Chưa bổ nhiệm"), ("deputy", "Chưa bổ nhiệm")):
+            self.fields[name].queryset = eligible
+            self.fields[name].empty_label = empty
+            self.fields[name].label_from_instance = (
+                lambda user: f"{user.get_display_name()} (@{user.username})"
+            )
+        self.fields["deputy"].help_text = "Bắt buộc khi đã có trưởng phòng; sẽ thay trưởng phòng khi họ nghỉ việc hoặc chuyển phòng."
 
+    def clean(self):
+        cleaned = super().clean()
+        manager, deputy = cleaned.get("manager"), cleaned.get("deputy")
+        if manager and not deputy:
+            self.add_error("deputy", "Phòng có trưởng phòng thì phải có phó phòng.")
+        elif deputy and not manager:
+            self.add_error("manager", "Hãy chọn trưởng phòng trước khi bổ nhiệm phó phòng.")
+        elif manager and deputy and manager.pk == deputy.pk:
+            self.add_error("deputy", "Phó phòng phải là người khác trưởng phòng.")
+        for field, person in (("manager", manager), ("deputy", deputy)):
+            if person and not self.has_error(field):
+                message = open_task_blocker(person, self.instance.pk)
+                if message:
+                    self.add_error(field, f"{person.get_display_name()} còn công việc mở ở phòng khác. {message}")
+        return cleaned

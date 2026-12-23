@@ -16,6 +16,11 @@
       <div class="col-12">
         {{ form.manager.label_tag }} {{ form.manager }} {% if form.manager.errors %}<div class="text-danger small mt-1">{{ form.manager.errors.0 }}</div>{% endif %}
       </div>
+      <div class="col-12">
+        {{ form.deputy.label_tag }} {{ form.deputy }}
+        {% if form.deputy.help_text %}<div class="text-muted small mt-1">{{ form.deputy.help_text }}</div>{% endif %}
+        {% if form.deputy.errors %}<div class="text-danger small mt-1">{{ form.deputy.errors.0 }}</div>{% endif %}
+      </div>
       <div class="col-12">{{ form.description.label_tag }} {{ form.description }} {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}</div>
     </div>
     <div class="d-flex gap-2 justify-content-end mt-3">

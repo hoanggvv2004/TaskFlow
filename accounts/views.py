@@ -29,6 +29,7 @@ from accounts.forms import (
     ProfileForm,
     RegisterForm,
 )
+from accounts import department_services as dept_svc
 from accounts.models import Department
 from activity.models import ActivityLog
 from core.permissions import is_admin, is_department_head
@@ -223,6 +224,8 @@ def department_detail(request, department_id):
     projects = Project.objects.filter(department=department).with_current().order_by("archived_at", "name")
     return render(request, "accounts/department_detail.html", {
         "department": department, "staff": staff, "candidates": candidates, "projects": projects,
+        "logs": department.logs.select_related("user", "actor")[:20],
+        "leader_ids": {department.manager_id, department.deputy_id} - {None},
     })
 
 
@@ -235,7 +238,10 @@ def department_member_add(request, department_id):
     users = User.objects.filter(
         pk__in=[v for v in user_ids if v], department__isnull=True, is_active=True,
     ).exclude(role=User.Role.ADMIN)
-    count = users.update(department=department)
+    count = 0
+    for user in users:
+        dept_svc.add_to_department(user, department, request.user)
+        count += 1
     if count:
         messages.success(request, f"Đã thêm {count} thành viên vào phòng.")
     else:
@@ -250,17 +256,28 @@ def department_member_remove(request, department_id, user_id):
     _require_admin(request.user)
     department = get_object_or_404(Department, pk=department_id)
     user = get_object_or_404(User.objects.select_for_update(), pk=user_id, department=department)
-    if department.manager_id == user.pk:
-        messages.error(request, "Không thể xóa trưởng phòng. Hãy đổi trưởng phòng trước.")
-    else:
-        from tasks.models import Task
+    from tasks.models import Task
 
-        if Task.objects.open_tasks().filter(assignments__user=user, project__department=department).exists():
-            messages.error(request, "Thành viên còn nhiệm vụ đang mở trong phòng. Hãy bàn giao trước khi xóa.")
-        else:
-            user.department = None
-            user.save(update_fields=["department"])
-            messages.success(request, f"Đã xóa {user.get_display_name()} khỏi phòng.")
+    if Task.objects.open_tasks().filter(assignments__user=user, project__department=department).exists():
+        messages.error(request, "Thành viên còn nhiệm vụ đang mở trong phòng. Hãy bàn giao trước khi xóa.")
+    else:
+        dept_svc.remove_from_department(user, department, request.user)
+        messages.success(request, f"Đã xóa {user.get_display_name()} khỏi phòng.")
+    return redirect("accounts:department_detail", department_id=department.pk)
+
+
+@login_required
+@require_POST
+def department_role(request, department_id, user_id):
+    """Bổ nhiệm nhanh một thành viên làm trưởng phòng hoặc phó phòng."""
+    _require_admin(request.user)
+    department = get_object_or_404(Department, pk=department_id)
+    user = get_object_or_404(User.objects.filter(is_active=True), pk=user_id, department=department)
+    error = dept_svc.change_role(department, user, request.POST.get("role"), request.user)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, "Đã cập nhật vai trò trong phòng.")
     return redirect("accounts:department_detail", department_id=department.pk)
 
 
@@ -308,18 +325,15 @@ def department_form(request, department_id=None):
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
-                manager = form.cleaned_data["manager"]
-                if manager and not User.objects.select_for_update().filter(
-                    pk=manager.pk, role=User.Role.PROJECT_MANAGER, is_active=True,
-                ).first():
-                    form.add_error("manager", "Chỉ quản lý dự án đang hoạt động mới được làm trưởng phòng.")
-                else:
-                    saved = form.save()
-                    if manager and manager.department_id != saved.pk:
-                        manager.department = saved
-                        manager.save(update_fields=["department"])
+                manager, deputy = form.cleaned_data["manager"], form.cleaned_data["deputy"]
+                old = Department.objects.filter(pk=department.pk).first() if department else None
+                saved = form.save(commit=False)
+                # Trưởng/phó phòng được gán qua apply_leadership để ghi lịch sử và báo người được bổ nhiệm.
+                saved.manager, saved.deputy = (old.manager, old.deputy) if old else (None, None)
+                saved.save()
+                dept_svc.apply_leadership(saved, manager, deputy, request.user)
         except IntegrityError:
-            form.add_error(None, "Mã phòng, tên phòng hoặc trưởng phòng đã được sử dụng.")
+            form.add_error(None, "Tên phòng, trưởng phòng hoặc phó phòng đã được sử dụng.")
         else:
             if not form.errors:
                 messages.success(request, "Đã lưu phòng ban.")
@@ -378,6 +392,8 @@ def admin_user_create(request):
         else:
             user.save()
             messages.success(request, "Đã tạo tài khoản.")
+        if user.department_id:
+            dept_svc.log(user.department, dept_svc.Action.JOINED, user, request.user)
         return redirect("accounts:admin_users")
     return render(request, "accounts/admin_user_form.html", {"form": form, "title": "Thêm người dùng"})
 
@@ -390,7 +406,9 @@ def admin_user_edit(request, user_id):
     user = get_object_or_404(users, pk=user_id)
     form = AdminUserForm(request.POST or None, instance=user)
     if request.method == "POST" and form.is_valid():
+        old_department_id = User.all_objects.values_list("department_id", flat=True).get(pk=user.pk)
         form.save()
+        dept_svc.sync_user_change(user, old_department_id, request.user)
         messages.success(request, "Cập nhật người dùng thành công.")
         return redirect("accounts:user_detail", user_id=user.pk)
     return render(request, "accounts/admin_user_form.html", {"form": form, "title": "Sửa người dùng", "target": user})
@@ -404,7 +422,7 @@ def admin_user_toggle(request, user_id):
         if user == request.user:
             messages.error(request, "Không thể khóa tài khoản đang đăng nhập.")
         elif user.is_active:
-            user.lock()
+            user.lock(request.user)
             messages.success(request, "Đã khóa tài khoản.")
         else:
             user.unlock()
