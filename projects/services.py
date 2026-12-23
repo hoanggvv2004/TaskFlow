@@ -191,6 +191,16 @@ def change_member_role(project, member, role, actor):
         old_value=old,
         new_value=member.get_role_display(),
     )
+    # Chỉ báo khi vai trò thật sự thay đổi và do người khác thực hiện.
+    new = member.get_role_display()
+    if new != old and member.user_id != actor.pk:
+        notify(
+            member.user,
+            Notification.Type.PROJECT_UPDATED,
+            "Vai trò của bạn trong dự án đã thay đổi",
+            f"{actor.get_display_name()} đã đổi vai trò của bạn trong {project.name} từ {old} sang {new}.",
+            project.get_absolute_url(),
+        )
     return member
 
 
@@ -225,3 +235,23 @@ def transfer_owner(project, new_owner, actor):
         old_value=old_owner.get_display_name(),
         new_value=new_owner.get_display_name(),
     )
+    if new_owner.pk == old_owner.pk:
+        return
+    # Báo cho cả người nhận chức và người thôi chức, trừ người tự thực hiện thao tác.
+    if new_owner.pk != actor.pk:
+        notify(
+            new_owner,
+            Notification.Type.PROJECT_UPDATED,
+            "Bạn là Trưởng dự án mới",
+            f"{actor.get_display_name()} đã chuyển chức Trưởng dự án {project.name} cho bạn.",
+            project.get_absolute_url(),
+        )
+    if old_owner.pk != actor.pk:
+        notify(
+            old_owner,
+            Notification.Type.PROJECT_UPDATED,
+            "Bạn không còn là Trưởng dự án",
+            f"{actor.get_display_name()} đã chuyển chức Trưởng dự án {project.name} "
+            f"cho {new_owner.get_display_name()}.",
+            project.get_absolute_url(),
+        )
