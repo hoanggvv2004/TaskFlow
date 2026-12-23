@@ -145,9 +145,9 @@ def remove_project_member(project, member, actor):
     if member.role == ProjectMember.Role.MANAGER and not can_manage_deputies(actor, project):
         raise PermissionDenied("Chỉ Trưởng dự án mới xóa được Phó dự án.")
     if member.role == ProjectMember.Role.OWNER:
-        raise ValueError("Không thể xóa Trưởng dự án khi chưa chuyển quyền.")
+        raise ValueError("Không thể xóa Trưởng dự án khi chưa chuyển chức.")
     if member.user_id == project.owner_id:
-        raise ValueError("Không thể xóa chủ sở hữu dự án khi chưa chuyển quyền.")
+        raise ValueError("Không thể xóa Trưởng dự án khi chưa chuyển chức.")
     if project.tasks.open_tasks().filter(assignments__user_id=member.user_id).exists():
         raise ValueError("Hãy chuyển công việc đang phân công trước khi xóa thành viên.")
     user = member.user
@@ -179,26 +179,27 @@ def change_member_role(project, member, role, actor):
     if role == ProjectMember.Role.OWNER and member.user_id != project.owner_id:
         raise ValueError("Hãy dùng chức năng chuyển chức Trưởng dự án.")
     if role == ProjectMember.Role.VIEWER and project.tasks.open_tasks().filter(assignments__user_id=member.user_id).exists():
-        raise ValueError("Hãy chuyển công việc đang phân công trước khi đổi sang Viewer.")
+        raise ValueError("Hãy chuyển công việc đang phân công trước khi đổi sang Người xem.")
+    if member.role == role:
+        return member  # Chọn lại vai trò cũ: không ghi nhật ký, không gửi thông báo.
     old = member.get_role_display()
     member.role = role
     member.save(update_fields=["role"])
     log_activity(
         actor,
         "member_role_changed",
-        f"Vai trò của {member.user.get_display_name()} được đổi thành {member.get_role_display()}.",
+        f"Vai trò của {member.user.get_display_name()} được đổi từ {old} thành {member.get_role_display()}.",
         project=project,
         old_value=old,
         new_value=member.get_role_display(),
     )
-    # Chỉ báo khi vai trò thật sự thay đổi và do người khác thực hiện.
-    new = member.get_role_display()
-    if new != old and member.user_id != actor.pk:
+    # Người tự đổi vai trò của mình thì không cần báo.
+    if member.user_id != actor.pk:
         notify(
             member.user,
             Notification.Type.PROJECT_UPDATED,
             "Vai trò của bạn trong dự án đã thay đổi",
-            f"{actor.get_display_name()} đã đổi vai trò của bạn trong {project.name} từ {old} sang {new}.",
+            f"{actor.get_display_name()} đã đổi vai trò của bạn trong {project.name} từ {old} sang {member.get_role_display()}.",
             project.get_absolute_url(),
         )
     return member
@@ -230,7 +231,7 @@ def transfer_owner(project, new_owner, actor):
     log_activity(
         actor,
         "owner_transferred",
-        f"Chức Trưởng dự án được chuyển cho {new_owner.get_display_name()}.",
+        f"Chức Trưởng dự án được chuyển từ {old_owner.get_display_name()} sang {new_owner.get_display_name()}.",
         project=project,
         old_value=old_owner.get_display_name(),
         new_value=new_owner.get_display_name(),

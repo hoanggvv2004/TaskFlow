@@ -70,7 +70,7 @@ Cũng có thể đăng nhập bằng username: `admin`, `lan.pham`, `member`.
 
 - Đăng ký / đăng nhập (username hoặc email), quên mật khẩu, hồ sơ, avatar
 - Phân quyền hệ thống: Admin, Project Manager, Member
-- Phân quyền trong dự án: Owner, Manager, Member, Viewer
+- Phân quyền trong dự án: Trưởng dự án, Phó dự án, Thành viên, Người xem
 - Chỉnh sửa dự án, quản lý thành viên và giao việc cho nhiều người
 - Kanban kéo thả theo luật chuyển trạng thái của từng dự án
 - Comment, subtask, tài liệu
@@ -80,8 +80,8 @@ Cũng có thể đăng nhập bằng username: `admin`, `lan.pham`, `member`.
 
 ## Vận hành dự án và công việc
 
-- Trong **Dự án → Settings**, Owner/Admin có thể lưu trữ dự án để đưa về chế độ chỉ xem, hoặc kích hoạt lại. Chỉ dự án chưa từng có công việc hay tài liệu mới có nút xóa. Thao tác xóa yêu cầu nhập mã dự án. Dùng bộ lọc **Đã lưu trữ** trong danh sách dự án để mở lại hồ sơ cũ.
-- Tại **Settings → Cấu hình luồng công việc**, Owner/Manager/Admin thiết lập cột Kanban, chọn trạng thái khởi đầu và vai trò cho từng bước chuyển. Luồng mặc định cho người được giao bắt đầu, báo chậm, tạm hoãn và nộp kết quả. Quản lý quyết định duyệt, từ chối hoặc yêu cầu làm lại ở bước chờ duyệt. Hệ thống lưu người thao tác, thời điểm và ghi chú trong lịch sử công việc.
+- Trong **Dự án → Settings**, Trưởng dự án hoặc Admin có thể lưu trữ dự án để đưa về chế độ chỉ xem, hoặc kích hoạt lại. Chỉ dự án chưa từng có công việc hay tài liệu mới có nút xóa. Thao tác xóa yêu cầu nhập mã dự án. Dùng bộ lọc **Đã lưu trữ** trong danh sách dự án để mở lại hồ sơ cũ.
+- Tại **Settings → Cấu hình luồng công việc**, Trưởng dự án, Phó dự án hoặc Admin thiết lập cột Kanban, chọn trạng thái khởi đầu và vai trò cho từng bước chuyển. Luồng mặc định cho người được giao bắt đầu, báo chậm, tạm hoãn và nộp kết quả. Quản lý quyết định duyệt, từ chối hoặc yêu cầu làm lại ở bước chờ duyệt. Hệ thống lưu người thao tác, thời điểm và ghi chú trong lịch sử công việc.
 - Quản lý có thể tạo, đổi tên và ngừng dùng các loại công việc riêng cho dự án. Khi tạo hoặc sửa công việc, chọn loại và mức ưu tiên ở phần **Phân loại**.
 - Vào **Dự án → Tasks → Nhập Excel** để tải mẫu Excel có thông tin của dự án. Điền tối đa 500 hàng vào sheet **Tasks** rồi tải lại tệp. Hệ thống trả lỗi theo dòng, chỉ nhập khi toàn bộ hợp lệ và ghi nhận tệp đã nhập để tránh tạo trùng khi gửi lại.
 - Chọn **Quá hạn** hoặc **Chờ duyệt** ở trang công việc. Trong **Reports**, Admin xem toàn hệ thống, quản lý xem phạm vi mình phụ trách và thành viên xem công việc được giao. Báo cáo hỗ trợ lọc ngày tạo, dự án và xuất theo phạm vi đang xem.
@@ -106,7 +106,7 @@ Django sẽ tạo database kiểm thử `test_project_management` trên MySQL.
 
 
 
-- Vòng đời dự án. Chỉ Owner hoặc Admin được xóa dự án chưa từng phát sinh công việc hoặc tài liệu, sau khi nhập đúng mã xác nhận. Dự án đã có dữ liệu có thể chuyển sang chế độ chỉ xem và kích hoạt lại khi cần.
+- Vòng đời dự án. Chỉ Trưởng dự án hoặc Admin được xóa dự án chưa từng phát sinh công việc hoặc tài liệu, sau khi nhập đúng mã xác nhận. Dự án đã có dữ liệu có thể chuyển sang chế độ chỉ xem và kích hoạt lại khi cần.
 - Luồng công việc theo dự án. Quản lý có thể cấu hình các cột Kanban, trạng thái khởi đầu, luật chuyển theo vai trò và loại công việc. Theo luồng mặc định, người được giao cập nhật tiến độ và nộp kết quả. Quản lý duyệt, từ chối hoặc yêu cầu làm lại. Mỗi lần chuyển đều được ghi vào lịch sử.
 - Báo cáo theo vai trò. Admin xem toàn hệ thống, quản lý xem các dự án mình phụ trách, thành viên xem công việc được giao. Có bộ lọc nhanh Quá hạn, Hạn trong 3 ngày và Chờ duyệt, cùng chức năng xuất Excel, CSV và PDF.
 - Nhập Excel. Vào Dự án → Tasks → Nhập Excel để tải mẫu riêng của dự án. Hệ thống nhập tối đa 500 công việc mỗi tệp, báo lỗi theo dòng và chỉ tạo công việc khi toàn bộ tệp hợp lệ. Gửi lại cùng tệp sẽ được chặn để tránh tạo trùng.

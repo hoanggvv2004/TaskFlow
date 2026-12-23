@@ -33,13 +33,13 @@
     {% if can_manage and members.count > 1 %}
     <form class="tf-card mb-3" method="post" action="{% url 'projects:transfer_owner' project.id %}">
       {% csrf_token %}
-      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-arrow-left-right"></i>Chuyển quyền chủ dự án</h2></div>
+      <div class="tf-card-head"><h2 class="section-title"><i class="bi bi-arrow-left-right"></i>Chuyển chức Trưởng dự án</h2></div>
       <div class="tf-card-body">
         <p class="fs-13 text-muted">Trưởng dự án mới sẽ có toàn quyền với dự án. Bạn sẽ trở thành Phó dự án.</p>
         <select class="form-select mb-3" name="member_id">
           {% for m in members %}{% if m.role != 'OWNER' %}<option value="{{ m.id }}">{{ m.user.get_display_name }} · {{ m.get_role_display }}</option>{% endif %}{% endfor %}
         </select>
-        <button class="btn btn-outline-primary w-100" data-confirm="Chuyển quyền sở hữu dự án?" data-confirm-text="Hành động này không thể tự hoàn tác."><i class="bi bi-arrow-left-right"></i> Chuyển quyền</button>
+        <button class="btn btn-outline-primary w-100" data-confirm="Chuyển chức Trưởng dự án?" data-confirm-text="Hành động này không thể tự hoàn tác."><i class="bi bi-arrow-left-right"></i> Chuyển chức</button>
       </div>
     </form>
     {% endif %}
@@ -72,7 +72,7 @@
       </div>
     </div>
     {% else %}
-    <div class="alert alert-light mb-0"><i class="bi bi-info-circle me-1"></i>Chỉ chủ dự án hoặc quản trị viên mới chuyển quyền sở hữu hoặc lưu trữ dự án.</div>
+    <div class="alert alert-light mb-0"><i class="bi bi-info-circle me-1"></i>Chỉ Trưởng dự án hoặc quản trị viên mới chuyển chức Trưởng dự án hoặc lưu trữ dự án.</div>
     {% endif %}
   </div>
 </div>

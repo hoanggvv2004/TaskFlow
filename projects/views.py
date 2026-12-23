@@ -394,5 +394,5 @@ def project_transfer_owner(request, project_id):
         raise PermissionDenied("Chỉ Trưởng dự án hoặc Admin mới chuyển chức Trưởng dự án.")
     member = get_object_or_404(ProjectMember, pk=request.POST.get("member_id"), project=project)
     transfer_owner(project, member.user, request.user)
-    messages.success(request, "Đã chuyển quyền sở hữu dự án.")
+    messages.success(request, "Đã chuyển chức Trưởng dự án.")
     return redirect("projects:settings", project_id=project.pk)
