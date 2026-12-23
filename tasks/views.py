@@ -252,7 +252,9 @@ def task_detail(request, task_id):
         raise PermissionDenied("Bạn không có quyền xem nhiệm vụ này.")
     _, statuses, rules = workflow_configuration(task.project)
     status_history = list(
-        task.activity_logs.filter(action__in=["task_created", "task_status_changed"]).select_related("user")
+        task.activity_logs.filter(
+            action__in=["task_created", "task_status_changed", "task_assigned", "task_unassigned"]
+        ).select_related("user")
     )
     for log in status_history:
         log.note = log.description.partition(" Ghi chú: ")[2]

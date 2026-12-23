@@ -374,7 +374,10 @@ class DepartmentFlowTests(TestCase):
         # Chọn lại đúng vai trò cũ thì không gửi thông báo.
         change_member_role(self.project, member, Role.MEMBER, self.head)
         self.assertFalse(notes.exists())
+        logs = self.project.activity_logs.filter(action="member_role_changed")
+        self.assertFalse(logs.exists())
         change_member_role(self.project, member, Role.VIEWER, self.head)
+        self.assertIn("từ Thành viên thành Người xem", logs.get().description)
         note = notes.get()
         self.assertIn("từ Thành viên sang Người xem", note.message)
         self.assertEqual(note.url, self.project.get_absolute_url())
