@@ -1,5 +1,6 @@
 import re
 from datetime import date, timedelta
+from decimal import Decimal
 from html import unescape
 from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
@@ -738,6 +739,51 @@ class TaskWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         item.refresh_from_db()
         self.assertTrue(item.is_completed)
+
+    def test_task_type_default_hours_fill_when_hours_missing(self):
+        from tasks.services import create_task
+
+        task_type = TaskType.objects.create(project=self.project, name="Kiểm thử", default_hours=Decimal("4.5"))
+        base = {
+            "title": "Việc có loại", "priority": self.priority, "task_type": task_type,
+            "start_date": self.project.start_date, "due_date": self.project.start_date + timedelta(days=3),
+        }
+        filled = create_task(self.manager, self.project, dict(base))
+        self.assertEqual(filled.estimated_hours, Decimal("4.5"))
+        explicit = create_task(self.manager, self.project, {**base, "estimated_hours": Decimal("2")})
+        self.assertEqual(explicit.estimated_hours, Decimal("2"))
+        no_type = create_task(self.manager, self.project, {**base, "task_type": None})
+        self.assertEqual(no_type.estimated_hours, 0)
+
+    def test_task_type_form_saves_default_hours_and_rejects_negative(self):
+        from tasks.forms import TaskTypeForm
+
+        form = TaskTypeForm({"name": "Họp", "default_hours": "1.5"})
+        self.assertTrue(form.is_valid())
+        self.assertFalse(TaskTypeForm({"name": "Họp", "default_hours": "-1"}).is_valid())
+        self.assertTrue(TaskTypeForm({"name": "Họp", "default_hours": ""}).is_valid())
+
+    def test_ticking_subtask_moves_new_task_to_in_progress(self):
+        item = SubTask.objects.create(task=self.task, title="Bước đầu")
+        other = SubTask.objects.create(task=self.task, title="Bước hai")
+        assign_users(self.task, [self.member.id], self.manager)
+        self.client.force_login(self.member)
+        self.assertEqual(Task.objects.with_current().get(pk=self.task.pk).current_stage, "todo")
+        data = self.client.post(reverse("tasks:ajax_subtask_toggle", args=[item.pk])).json()
+        self.assertTrue(data["status_changed"])
+        self.assertEqual(Task.objects.with_current().get(pk=self.task.pk).current_stage, "in-progress")
+        # Tick tiếp, hoặc bỏ tick, không đổi trạng thái thêm lần nữa.
+        data = self.client.post(reverse("tasks:ajax_subtask_toggle", args=[other.pk])).json()
+        self.assertFalse(data["status_changed"])
+
+    def test_unticking_subtask_does_not_change_status(self):
+        item = SubTask.objects.create(task=self.task, title="Bước đầu")
+        assign_users(self.task, [self.member.id], self.manager)
+        self.client.force_login(self.member)
+        url = reverse("tasks:ajax_subtask_toggle", args=[item.pk])
+        self.client.post(url)
+        self.client.post(url)
+        self.assertEqual(Task.objects.with_current().get(pk=self.task.pk).current_stage, "in-progress")
 
     def test_subtask_records_completer_and_locks_after_done(self):
         item = SubTask.objects.create(task=self.task, title="Có dấu vết")

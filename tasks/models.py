@@ -41,6 +41,8 @@ class TaskType(models.Model):
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="task_types")
     name = models.CharField(max_length=80)
     is_active = models.BooleanField(default=True)
+    # Số giờ ước tính tự điền khi tạo việc thuộc loại này mà chưa nhập giờ; để trống nếu không có mặc định.
+    default_hours = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
 
     class Meta:
         ordering = ["name"]

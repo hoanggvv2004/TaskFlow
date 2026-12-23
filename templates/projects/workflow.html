@@ -71,7 +71,11 @@
           <input type="hidden" name="action" value="type">
           {% if edit_type %}<input type="hidden" name="type_id" value="{{ edit_type.pk }}">{% endif %}
           {{ type_form.name.label_tag }} {{ type_form.name }} {{ type_form.name.errors }}
-          <button type="submit" class="btn btn-outline-primary mt-2">{% if edit_type %}Lưu tên{% else %}Thêm loại{% endif %}</button>
+          <div class="mt-2">
+            {{ type_form.default_hours.label_tag }} {{ type_form.default_hours }} {{ type_form.default_hours.errors }}
+            <div class="form-text">{{ type_form.default_hours.help_text }}</div>
+          </div>
+          <button type="submit" class="btn btn-outline-primary mt-2">{% if edit_type %}Lưu thay đổi{% else %}Thêm loại{% endif %}</button>
           {% if edit_type %}<a class="btn btn-light mt-2" href="{% url 'projects:workflow' project.pk %}#task-types">Hủy</a>{% endif %}
         </form>
         {% for task_type in task_types %}
@@ -80,7 +84,7 @@
             <input type="hidden" name="action" value="toggle_type">
             <input type="hidden" name="type_id" value="{{ task_type.pk }}">
             <input type="hidden" name="active" value="{{ task_type.is_active|yesno:'0,1' }}">
-            <span><a href="?type={{ task_type.pk }}#task-types">{{ task_type.name }}</a> {% if not task_type.is_active %}<small class="text-muted">(ngừng dùng)</small>{% endif %}</span>
+            <span><a href="?type={{ task_type.pk }}#task-types">{{ task_type.name }}</a>{% if task_type.default_hours %} <small class="text-muted">· mặc định {{ task_type.default_hours|floatformat:"-1" }} giờ</small>{% endif %} {% if not task_type.is_active %}<small class="text-muted">(ngừng dùng)</small>{% endif %}</span>
             <button type="submit" class="btn btn-sm btn-light">{{ task_type.is_active|yesno:"Ngừng dùng,Dùng lại" }}</button>
           </form>
         {% endfor %}

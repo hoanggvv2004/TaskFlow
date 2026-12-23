@@ -94,3 +94,25 @@
   </div>
 </form>
 {% endblock %}
+{% block extra_js %}
+<script>
+  (function () {
+    const type = document.getElementById("{{ form.task_type.id_for_label }}");
+    const hours = document.getElementById("{{ form.estimated_hours.id_for_label }}");
+    if (!type || !hours) return;
+    // Chỉ tự điền khi ô giờ đang trống/0 hoặc đang giữ giá trị do lần chọn loại trước điền.
+    let autoValue = null;
+    type.addEventListener("change", () => {
+      const value = type.selectedOptions[0]?.dataset.hours;
+      const current = parseFloat(hours.value) || 0;
+      if (value && (current === 0 || hours.value === autoValue)) {
+        hours.value = value;
+        autoValue = value;
+      } else if (!value && hours.value === autoValue) {
+        hours.value = "0";
+        autoValue = null;
+      }
+    });
+  })();
+</script>
+{% endblock %}

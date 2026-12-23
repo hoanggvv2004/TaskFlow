@@ -14,6 +14,19 @@ class DateInput(forms.DateInput):
     input_type = "date"
 
 
+class TypeSelect(forms.Select):
+    """Ô chọn loại công việc, gắn data-hours (giờ ước tính mặc định) vào từng lựa chọn."""
+
+    hours = {}
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        hours = self.hours.get(str(getattr(value, "value", value)))
+        if hours:
+            option["attrs"]["data-hours"] = hours
+        return option
+
+
 class TaskForm(forms.ModelForm):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.filter(scope="TASK"),
@@ -48,7 +61,7 @@ class TaskForm(forms.ModelForm):
             "title": forms.TextInput(attrs={"class": "form-control", "placeholder": "Tiêu đề nhiệm vụ"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 4, "placeholder": "Mô tả công việc"}),
             "priority": forms.Select(attrs={"class": "form-select"}),
-            "task_type": forms.Select(attrs={"class": "form-select"}),
+            "task_type": TypeSelect(attrs={"class": "form-select"}),
             "start_date": DateInput(attrs={"class": "form-control"}),
             "due_date": DateInput(attrs={"class": "form-control"}),
             "estimated_hours": forms.NumberInput(attrs={"class": "form-control", "step": "0.5", "min": "0"}),
@@ -77,6 +90,11 @@ class TaskForm(forms.ModelForm):
         self.fields["task_type"].queryset = project.task_types.filter(
             Q(is_active=True) | Q(pk=self.instance.task_type_id)
         )
+        self.fields["task_type"].widget.hours = {
+            str(pk): f"{hours:f}".rstrip("0").rstrip(".")
+            for pk, hours in self.fields["task_type"].queryset.exclude(default_hours__isnull=True)
+            .values_list("pk", "default_hours") if hours
+        }
         members = assignable_members(project)
         if self.instance.pk:
             existing_user_ids = list(
@@ -258,6 +276,23 @@ class StatusForm(forms.ModelForm):
 class TaskTypeForm(forms.ModelForm):
     class Meta:
         model = TaskType
-        fields = ["name"]
-        labels = {"name": "Tên loại công việc"}
-        widgets = {"name": forms.TextInput(attrs={"class": "form-control"})}
+        fields = ["name", "default_hours"]
+        labels = {"name": "Tên loại công việc", "default_hours": "Số giờ ước tính mặc định"}
+        help_texts = {"default_hours": "Tự điền vào việc mới thuộc loại này khi chưa nhập giờ. Để trống nếu không cần."}
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "default_hours": forms.NumberInput(attrs={"class": "form-control", "step": "0.5", "min": "0"}),
+        }
+        error_messages = {
+            "default_hours": {
+                "max_digits": "Số giờ không được vượt quá 99.999,9 và chỉ có tối đa một chữ số thập phân.",
+                "max_decimal_places": "Số giờ không được vượt quá 99.999,9 và chỉ có tối đa một chữ số thập phân.",
+                "max_whole_digits": "Số giờ không được vượt quá 99.999,9 và chỉ có tối đa một chữ số thập phân.",
+            }
+        }
+
+    def clean_default_hours(self):
+        hours = self.cleaned_data.get("default_hours")
+        if hours is not None and hours < 0:
+            raise forms.ValidationError("Số giờ không được âm.")
+        return hours

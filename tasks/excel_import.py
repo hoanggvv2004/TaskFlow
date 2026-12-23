@@ -124,6 +124,8 @@ def parse_rows(project, rows, confirm_outside):
                 raise ValidationError(f"assignees không hợp lệ ({', '.join(invalid)}).")
             start, due = _date(row["start_date"]), _date(row["due_date"])
             estimated = HOURS_FIELD.clean(row["estimated_hours"]) or 0
+            if not estimated and type_key:
+                estimated = task_types[type_key].default_hours or 0
             schedule_errors = validate_task_schedule(
                 project, start, due, estimated, 0, len(set(usernames)), confirm_outside
             )
@@ -173,7 +175,7 @@ def build_template(project):
     guide.append(("priority", "Mã ưu tiên. Để trống dùng medium.", "high"))
     guide.append(("start_date", "Ngày Excel, YYYY-MM-DD hoặc DD/MM/YYYY", "2026-12-01"))
     guide.append(("due_date", "Ngày Excel, YYYY-MM-DD hoặc DD/MM/YYYY", "2026-12-04"))
-    guide.append(("estimated_hours", "Số giờ ước tính, tối đa một chữ số thập phân", 2.5))
+    guide.append(("estimated_hours", "Số giờ ước tính, tối đa một chữ số thập phân. Để trống thì lấy giờ mặc định của loại (nếu có).", 2.5))
     guide.append(("assignees", "Username, phân cách bằng dấu phẩy (tùy chọn)", "lan.pham,member"))
     guide.append(("Giới hạn", "500 dòng dữ liệu. Điền trong sheet Tasks. Mỗi dòng là một công việc."))
 

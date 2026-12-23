@@ -83,7 +83,7 @@ def project_workflow(request, project_id):
             if project.task_types.filter(name=task_type.name).exclude(pk=task_type.pk).exists():
                 type_form.add_error("name", "Dự án đã có loại công việc mang tên này.")
             else:
-                task_type.save(update_fields=["name"] if edit_type else None)
+                task_type.save(update_fields=["name", "default_hours"] if edit_type else None)
                 messages.success(request, f"Đã lưu loại công việc {task_type.name}.")
                 return redirect("projects:workflow", project_id=project.pk)
 

@@ -140,6 +140,9 @@ def create_task(actor, project, cleaned, assignee_ids=None, warn_deadline=False)
     if cleaned.get("status") not in (None, status):
         raise ValidationError("Công việc mới phải dùng trạng thái khởi đầu của dự án.")
     task = Task(project=project, created_by=actor, **{**cleaned, "status": status})
+    # Chưa nhập giờ ước tính thì lấy giờ mặc định của loại công việc (nếu có).
+    if not task.estimated_hours and task.task_type_id and task.task_type.default_hours:
+        task.estimated_hours = task.task_type.default_hours
     _validate_deadline(task, warn_deadline)
     _validate_task_details(task)
     task.full_clean(exclude={"legacy_status", "legacy_priority"})
@@ -303,6 +306,36 @@ def update_task_status(task, new_status, actor, note="", expected_status_id=None
             exclude_user=actor,
         )
     return task
+
+
+@transaction.atomic
+def auto_start_task(task, actor):
+    """Tick việc con đầu tiên nghĩa là đã bắt đầu làm: chuyển nhiệm vụ từ "Mới" sang "Đang làm".
+
+    Trả về trạng thái mới nếu có chuyển, ngược lại trả về None (đã qua giai đoạn Mới, hoặc dự án
+    không bật trạng thái "Đang làm" trong luồng công việc).
+    """
+    task = Task.objects.with_current().select_for_update().filter(pk=task.pk).first()
+    old_status = task.status
+    if old_status is None or old_status.stage != Status.Stage.TODO:
+        return None
+    _, statuses, _ = workflow_configuration(task.project)
+    target = next((s for s in statuses if s.stage == Status.Stage.ACTIVE), None)
+    if target is None:
+        return None
+    task.set_status(target, actor)
+    task.save(update_fields=["progress", "updated_at"])
+    log_activity(
+        actor,
+        "task_status_changed",
+        f"{actor.get_display_name()} hoàn thành việc con nên {task.code} tự chuyển từ "
+        f"{old_status.display_name} sang {target.display_name}.",
+        project=task.project,
+        task=task,
+        old_value=old_status.display_name,
+        new_value=target.display_name,
+    )
+    return target
 
 
 @transaction.atomic

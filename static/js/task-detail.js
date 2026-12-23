@@ -142,6 +142,10 @@
       const meta = box.closest(".check-row").querySelector("[data-check-meta]");
       if (meta) meta.textContent = data.completer || "";
       refreshSubtaskSummary();
+      if (data.status_changed) {
+        window.taskflow.toast(`Nhiệm vụ đã tự chuyển sang "${data.status_name}".`);
+        setTimeout(() => window.location.reload(), 900);
+      }
     } catch (err) {
       box.checked = !box.checked;
       window.taskflow.toast(err.message, "error");

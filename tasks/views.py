@@ -32,7 +32,7 @@ from projects.models import Project, ProjectMember
 from projects.services import lock_project
 from tasks.forms import SubtaskForm, CommentForm, QuickTaskForm, TaskForm
 from tasks.models import CLOSED_STAGES, Document, Task, TaskAssignment, SubTask, TaskComment
-from tasks.services import add_comment, create_task, delete_task, edit_task, locked_task, save_document, update_task_status
+from tasks.services import add_comment, auto_start_task, create_task, delete_task, edit_task, locked_task, save_document, update_task_status
 from tasks.workflow import allowed_targets, kanban_columns, workflow_actor, workflow_configuration
 
 logger = logging.getLogger("taskflow")
@@ -424,10 +424,13 @@ def ajax_subtask_toggle(request, item_id):
     else:
         item.mark_completed(request.user)
     item.save(update_fields=SubTask.COMPLETION_FIELDS)
+    started = auto_start_task(task, request.user) if item.is_completed else None
     return JsonResponse({
         "success": True,
         "is_completed": item.is_completed,
         "completer": item.completer_label,
+        "status_changed": bool(started),
+        "status_name": started.display_name if started else "",
     })
 
 
