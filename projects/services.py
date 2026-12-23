@@ -1,5 +1,6 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Department, User
@@ -156,6 +157,14 @@ def remove_project_member(project, member, actor):
         "member_removed",
         f"{user.get_display_name()} đã bị xóa khỏi dự án.",
         project=project,
+    )
+    # Người bị xóa không còn quyền vào dự án nên liên kết trỏ về danh sách dự án.
+    notify(
+        user,
+        Notification.Type.PROJECT_MEMBER_REMOVED,
+        "Bạn đã bị xóa khỏi dự án",
+        f"{actor.get_display_name()} đã xóa bạn khỏi dự án {project.name}.",
+        reverse("projects:list"),
     )
 
 

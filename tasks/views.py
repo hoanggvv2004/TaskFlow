@@ -416,9 +416,19 @@ def ajax_subtask_toggle(request, item_id):
     if not can_toggle_subtask(request.user, task):
         return _json_error("Chỉ người được giao nhiệm vụ mới được đánh dấu hoàn thành việc con.", 403)
     item = get_object_or_404(SubTask.objects.select_for_update(), pk=item_id, task=task)
-    item.is_completed = not item.is_completed
-    item.save(update_fields=["is_completed"])
-    return JsonResponse({"success": True, "is_completed": item.is_completed})
+    if item.is_completed:
+        # Phần đã hoàn thành chỉ người đã tick mới được bỏ tick, tránh xóa dấu vết của người làm trước.
+        if item.completed_by_id and item.completed_by_id != request.user.id:
+            return _json_error("Việc con này do người khác hoàn thành, bạn không thể bỏ đánh dấu.", 403)
+        item.mark_open()
+    else:
+        item.mark_completed(request.user)
+    item.save(update_fields=SubTask.COMPLETION_FIELDS)
+    return JsonResponse({
+        "success": True,
+        "is_completed": item.is_completed,
+        "completer": item.completer_label,
+    })
 
 
 @login_required

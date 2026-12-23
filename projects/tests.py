@@ -350,6 +350,16 @@ class DepartmentFlowTests(TestCase):
         change_member_role(self.project, deputy, Role.MEMBER, self.head)
         self.assertEqual(ProjectMember.objects.get(pk=deputy.pk).role, Role.MEMBER)
 
+    def test_removed_member_is_notified(self):
+        from notifications.models import Notification
+        from projects.services import remove_project_member
+
+        member = add_project_member(self.project, self.outsider, ProjectMember.Role.MEMBER, self.head)
+        remove_project_member(self.project, member, self.head)
+        note = Notification.objects.get(user=self.outsider, type=Notification.Type.PROJECT_MEMBER_REMOVED)
+        self.assertIn(self.project.name, note.message)
+        self.assertEqual(note.url, reverse("projects:list"))
+
     def test_user_edit_assigns_department(self):
         self.client.force_login(self.admin)
         data = {"username": self.outsider.username, "email": self.outsider.email,

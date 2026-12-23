@@ -185,7 +185,23 @@ def assign_users(task, user_ids, actor):
             task.get_absolute_url(),
         )
     stale = task.assignments.exclude(user_id__in=user_ids)
+    removed_users = [a.user for a in stale.select_related("user")]
     stale.delete()
+    for user in removed_users:
+        log_activity(
+            actor,
+            "task_unassigned",
+            f"{actor.get_display_name()} gỡ {user.get_display_name()} khỏi {task.code}.",
+            project=task.project,
+            task=task,
+        )
+        notify(
+            user,
+            Notification.Type.TASK_UNASSIGNED,
+            "Bạn không còn được giao nhiệm vụ",
+            f"{actor.get_display_name()} đã gỡ bạn khỏi {task.code}.",
+            task.get_absolute_url(),
+        )
 
 
 @transaction.atomic

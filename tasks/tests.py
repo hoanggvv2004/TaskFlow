@@ -739,6 +739,35 @@ class TaskWorkflowTests(TestCase):
         item.refresh_from_db()
         self.assertTrue(item.is_completed)
 
+    def test_subtask_records_completer_and_locks_after_done(self):
+        item = SubTask.objects.create(task=self.task, title="Có dấu vết")
+        assign_users(self.task, [self.member.id], self.manager)
+        url = reverse("tasks:ajax_subtask_toggle", args=[item.pk])
+        self.client.force_login(self.member)
+        data = self.client.post(url).json()
+        item.refresh_from_db()
+        self.assertEqual(item.completed_by, self.member)
+        self.assertIsNotNone(item.completed_at)
+        self.assertIn(self.member.get_display_name(), data["completer"])
+        # Quản lý không phải người được giao thì không bỏ tick được.
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        # Người được giao khác cũng không bỏ tick phần của người khác.
+        other = type(self.member).objects.create_user(username="other_assignee", password="x")
+        from projects.models import ProjectMember
+        ProjectMember.objects.create(project=self.project, user=other, role=ProjectMember.Role.MEMBER)
+        assign_users(self.task, [self.member.id, other.id], self.manager)
+        self.client.force_login(other)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        item.refresh_from_db()
+        self.assertTrue(item.is_completed)
+        # Chính người đã tick thì bỏ tick được.
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.post(url).status_code, 200)
+        item.refresh_from_db()
+        self.assertFalse(item.is_completed)
+        self.assertIsNone(item.completed_by)
+
     def test_subtask_controls_are_limited_to_project_managers(self):
         item = SubTask.objects.create(task=self.task, title="Hạng mục")
         subtask_form = "id=\"subtaskForm\""

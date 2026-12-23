@@ -482,12 +482,43 @@ class SubTask(models.Model):
         related_name="created_subtasks",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    # Ghi nhận người hoàn thành để không mất dấu khi công việc được chuyển người làm.
+    completed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="completed_subtasks",
+    )
+    completed_by_name = models.CharField(max_length=150, blank=True, default="")
+    completed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["sort_order", "id"]
 
     def __str__(self):
         return self.title
+
+    def mark_completed(self, user):
+        self.is_completed = True
+        self.completed_by = user
+        self.completed_by_name = user.get_display_name()
+        self.completed_at = timezone.now()
+
+    def mark_open(self):
+        self.is_completed = False
+        self.completed_by = None
+        self.completed_by_name = ""
+        self.completed_at = None
+
+    COMPLETION_FIELDS = ["is_completed", "completed_by", "completed_by_name", "completed_at"]
+
+    @property
+    def completer_label(self):
+        if not self.is_completed or not self.completed_at:
+            return ""
+        who = (self.completed_by.get_display_name() if self.completed_by_id else self.completed_by_name) or "Không rõ"
+        return f"{who} · {timezone.localtime(self.completed_at):%H:%M %d/%m/%Y}"
 
 
 class Document(TimeStampedModel):

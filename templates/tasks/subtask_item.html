@@ -1,8 +1,9 @@
 <div class="check-row">
   <label class="check-item">
-    <input type="checkbox" class="form-check-input" data-toggle-check="{{ item.id }}" {% if item.is_completed %}checked{% endif %} {% if not can_update %}disabled{% endif %}>
+    <input type="checkbox" class="form-check-input" data-toggle-check="{{ item.id }}" {% if item.is_completed %}checked{% endif %} {% if not can_update %}disabled{% elif item.is_completed and item.completed_by_id and item.completed_by_id != user.id %}disabled{% endif %}>
     <span>{{ item.title }}</span>
   </label>
+  <small class="check-meta" data-check-meta>{{ item.completer_label }}</small>
   {% if can_manage_subtask %}
     <button type="button" class="btn btn-light btn-sm btn-icon text-danger" data-delete-check="{% url 'tasks:ajax_subtask_delete' item.id %}" title="Xóa hạng mục" aria-label="Xóa hạng mục {{ item.title }}">
       <i class="bi bi-trash" aria-hidden="true"></i>

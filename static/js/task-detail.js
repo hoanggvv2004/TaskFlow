@@ -139,6 +139,8 @@
     try {
       const data = await window.taskflow.post(`/tasks/subtask/${box.dataset.toggleCheck}/toggle/`, new FormData());
       box.checked = data.is_completed;
+      const meta = box.closest(".check-row").querySelector("[data-check-meta]");
+      if (meta) meta.textContent = data.completer || "";
       refreshSubtaskSummary();
     } catch (err) {
       box.checked = !box.checked;

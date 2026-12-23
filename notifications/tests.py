@@ -53,6 +53,29 @@ class NotificationTests(TestCase):
             Notification.objects.filter(user=self.member, type=Notification.Type.TASK_ASSIGNED).exists()
         )
 
+    def test_unassigned_user_is_notified(self):
+        from activity.models import ActivityLog
+        from tasks.services import assign_users
+
+        task = create_task(
+            self.manager,
+            self.project,
+            {
+                "title": "Việc bị gỡ",
+                "description": "",
+                "status": Status.objects.get(scope="TASK", slug="todo"),
+                "priority": Priority.objects.get(scope="TASK", slug="medium"),
+                "due_date": date.today() + timedelta(days=4),
+                "progress": 0,
+            },
+            [self.member.id],
+        )
+        assign_users(task, [], self.manager)
+        self.assertTrue(
+            Notification.objects.filter(user=self.member, type=Notification.Type.TASK_UNASSIGNED).exists()
+        )
+        self.assertTrue(ActivityLog.objects.filter(task=task, action="task_unassigned").exists())
+
     def test_mark_all_read(self):
         Notification.objects.create(
             user=self.member,

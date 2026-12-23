@@ -56,12 +56,14 @@ def workload_class(label):
 def notif_icon(ntype):
     return {
         "TASK_ASSIGNED": "bi-person-check",
+        "TASK_UNASSIGNED": "bi-person-dash",
         "TASK_UPDATED": "bi-arrow-repeat",
         "TASK_COMMENT": "bi-chat-dots",
         "DEADLINE_CHANGED": "bi-calendar-event",
         "TASK_DUE_SOON": "bi-alarm",
         "TASK_OVERDUE": "bi-exclamation-triangle",
         "PROJECT_MEMBER_ADDED": "bi-people",
+        "PROJECT_MEMBER_REMOVED": "bi-person-dash",
         "PROJECT_UPDATED": "bi-folder2",
         "TASK_COMPLETED": "bi-check2-circle",
     }.get(ntype, "bi-bell")
@@ -71,12 +73,14 @@ def notif_icon(ntype):
 def notif_tone(ntype):
     return {
         "TASK_ASSIGNED": "tone-primary",
+        "TASK_UNASSIGNED": "tone-warning",
         "TASK_UPDATED": "tone-info",
         "TASK_COMMENT": "tone-violet",
         "DEADLINE_CHANGED": "tone-warning",
         "TASK_DUE_SOON": "tone-warning",
         "TASK_OVERDUE": "tone-danger",
         "PROJECT_MEMBER_ADDED": "tone-success",
+        "PROJECT_MEMBER_REMOVED": "tone-danger",
         "PROJECT_UPDATED": "tone-muted",
         "TASK_COMPLETED": "tone-success",
     }.get(ntype, "tone-muted")
@@ -93,6 +97,7 @@ def activity_icon(action):
         "owner_transferred": "bi-arrow-left-right",
         "task_created": "bi-plus-square",
         "task_assigned": "bi-person-check",
+        "task_unassigned": "bi-person-dash",
         "task_status_changed": "bi-arrow-repeat",
         "deadline_changed": "bi-calendar-event",
         "task_commented": "bi-chat-dots",
