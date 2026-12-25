@@ -75,6 +75,12 @@ class NotificationTests(TestCase):
             Notification.objects.filter(user=self.member, type=Notification.Type.TASK_UNASSIGNED).exists()
         )
         self.assertTrue(ActivityLog.objects.filter(task=task, action="task_unassigned").exists())
+        # Trang chi tiết phải cho biết ai từng được giao và ai đã bị gỡ.
+        self.client.force_login(self.manager)
+        page = self.client.get(task.get_absolute_url())
+        name = self.member.get_display_name()
+        self.assertContains(page, f"giao {task.code} cho {name}")
+        self.assertContains(page, f"gỡ {name} khỏi {task.code}")
 
     def test_mark_all_read(self):
         Notification.objects.create(

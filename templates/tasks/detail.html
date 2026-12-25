@@ -182,7 +182,7 @@
       </div>
 
       <div class="tf-card">
-        <div class="tf-card-head"><h2 class="section-title">Lịch sử trạng thái</h2></div>
+        <div class="tf-card-head"><h2 class="section-title">Lịch sử xử lý</h2></div>
         <div class="tf-card-body">
           <div class="timeline">
             {% for h in status_history %}
@@ -190,6 +190,8 @@
                 <div class="time">{{ h.created_at|date:"d/m/Y H:i" }}{% if h.user %} · {{ h.user.get_display_name }}{% endif %}</div>
                 {% if h.action == "task_created" %}
                 <div class="text">Tạo nhiệm vụ</div>
+                {% elif h.action == "task_assigned" or h.action == "task_unassigned" %}
+                <div class="text">{{ h.description }}</div>
                 {% else %}
                 <div class="text"><span class="text-muted">{{ h.old_value|status_text|default:"—" }}</span> <i class="bi bi-arrow-right mx-1 fs-12"></i> <b>{{ h.new_value|status_text }}</b></div>
                 {% endif %}
