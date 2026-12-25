@@ -1,4 +1,5 @@
 import re
+import tempfile
 from datetime import date, timedelta
 from decimal import Decimal
 from html import unescape
@@ -18,6 +19,7 @@ from projects.models import ProjectMember
 from projects.services import add_project_member, create_project
 from tasks.forms import QuickTaskForm, TaskForm
 from tasks.models import (
+    Document,
     Task,
     TaskAssignment,
     SubTask,
@@ -859,3 +861,136 @@ class TaskWorkflowTests(TestCase):
         self.task.due_date = date.today() - timedelta(days=1)
         self.task.save()
         self.assertTrue(self.task.is_overdue)
+
+
+class BusinessRuleFixTests(TestCase):
+    """Viewer không tải tài liệu, sửa nhiệm vụ có nhật ký/thông báo, việc đã đóng bị khóa, nhắc hạn."""
+
+    def setUp(self):
+        TaskWorkflowTests.setUp(self)
+        self.viewer = User.objects.create_user("viewer", "viewer@test.local", "Member@123", first_name="Xem")
+        add_project_member(self.project, self.viewer, ProjectMember.Role.VIEWER, self.manager)
+        self.media = tempfile.TemporaryDirectory()
+        self.addCleanup(self.media.cleanup)
+
+    def _upload(self, user):
+        from django.test import override_settings
+
+        self.client.force_login(user)
+        with override_settings(MEDIA_ROOT=self.media.name):
+            return self.client.post(
+                reverse("projects:documents", args=[self.project.pk]),
+                {"file": SimpleUploadedFile("bien_ban.pdf", b"0" * 64)},
+            )
+
+    def test_viewer_cannot_upload_project_document(self):
+        self.client.force_login(self.viewer)
+        page = self.client.get(reverse("projects:documents", args=[self.project.pk]))
+        self.assertNotContains(page, "Tải lên tài liệu")
+        self.assertEqual(self._upload(self.viewer).status_code, 403)
+        self.assertFalse(Document.objects.exists())
+        self.assertEqual(self._upload(self.member).status_code, 302)
+        self.assertEqual(Document.objects.count(), 1)
+
+    def _edit(self, **changes):
+        from tasks.services import edit_task
+
+        cleaned = {
+            "title": self.task.title, "description": self.task.description, "priority": self.priority,
+            "task_type": None, "start_date": self.task.start_date, "due_date": self.task.due_date,
+            "estimated_hours": self.task.estimated_hours, "progress": self.task.progress, **changes,
+        }
+        return edit_task(self.task, self.manager, cleaned, [self.member.id])
+
+    def test_edit_task_logs_and_notifies_assignees(self):
+        from activity.models import ActivityLog
+        from notifications.models import Notification
+
+        old_due = self.task.due_date
+        self._edit()
+        self.assertFalse(ActivityLog.objects.filter(task=self.task, action__in=["task_updated", "deadline_changed"]).exists())
+        self.assertFalse(Notification.objects.filter(user=self.member, type=Notification.Type.TASK_UPDATED).exists())
+
+        self._edit(title="Đăng nhập bằng email")
+        log = ActivityLog.objects.get(task=self.task, action="task_updated")
+        self.assertIn("tiêu đề", log.description)
+        self.assertTrue(Notification.objects.filter(user=self.member, type=Notification.Type.TASK_UPDATED).exists())
+
+        new_due = old_due + timedelta(days=2)
+        self._edit(title="Đăng nhập bằng email", due_date=new_due)
+        log = ActivityLog.objects.get(task=self.task, action="deadline_changed")
+        self.assertEqual((log.old_value, log.new_value), (old_due.isoformat(), new_due.isoformat()))
+        note = Notification.objects.get(user=self.member, type=Notification.Type.DEADLINE_CHANGED)
+        self.assertIn(new_due.strftime("%d/%m/%Y"), note.message)
+        # Người sửa (quản lý) không tự nhận thông báo của chính mình.
+        self.assertFalse(Notification.objects.filter(
+            user=self.manager, type__in=[Notification.Type.TASK_UPDATED, Notification.Type.DEADLINE_CHANGED]).exists())
+
+    def test_closed_task_locks_subtasks_and_actual_hours(self):
+        from tasks.models import SubTask
+
+        item = SubTask.objects.create(task=self.task, title="Viết test", created_by=self.manager)
+        self.task.set_status(self.done)
+        self.client.force_login(self.member)
+        response = self.client.post(reverse("tasks:ajax_subtask_toggle", args=[item.pk]))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("đã đóng", response.json()["message"])
+        item.refresh_from_db()
+        self.assertFalse(item.is_completed)
+        self.client.post(reverse("tasks:update_hours", args=[self.task.pk]), {"actual_hours": "3"})
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.actual_hours, 0)
+
+        self.client.force_login(self.manager)
+        self.assertEqual(self.client.post(reverse("tasks:ajax_subtask_add", args=[self.task.pk]), {"title": "Thêm"}).status_code, 400)
+        self.assertEqual(self.client.post(reverse("tasks:ajax_subtask_delete", args=[item.pk])).status_code, 400)
+        self.assertTrue(SubTask.objects.filter(pk=item.pk).exists())
+
+        # Mở lại (Cần làm lại) thì sửa được như cũ.
+        self.task.set_status(Status.objects.get(scope="TASK", slug="rework"))
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.post(reverse("tasks:ajax_subtask_toggle", args=[item.pk])).status_code, 200)
+
+    def test_due_reminders(self):
+        from notifications.models import Notification
+        from notifications.services import send_due_reminders
+
+        Task.objects.filter(pk=self.task.pk).update(due_date=date.today() + timedelta(days=2))
+        late = create_task(self.manager, self.project, {
+            "title": "Việc trễ", "priority": self.priority,
+            "start_date": date.today() - timedelta(days=4), "due_date": date.today() + timedelta(days=1),
+        }, [self.member.id])
+        Task.objects.filter(pk=late.pk).update(due_date=date.today() - timedelta(days=2))
+        far = create_task(self.manager, self.project, {
+            "title": "Còn xa", "priority": self.priority,
+            "start_date": date.today(), "due_date": date.today() + timedelta(days=10),
+        }, [self.member.id])
+        closed = create_task(self.manager, self.project, {
+            "title": "Đã xong", "priority": self.priority,
+            "start_date": date.today(), "due_date": date.today() + timedelta(days=1),
+        }, [self.member.id])
+        closed.set_status(self.done)
+
+        self.assertEqual(send_due_reminders(), 2)
+        reminders = Notification.objects.filter(user=self.member, type__in=[
+            Notification.Type.TASK_DUE_SOON, Notification.Type.TASK_OVERDUE])
+        self.assertEqual(
+            set(reminders.values_list("type", "url")),
+            {(Notification.Type.TASK_DUE_SOON, self.task.get_absolute_url()),
+             (Notification.Type.TASK_OVERDUE, late.get_absolute_url())},
+        )
+        self.assertIn("quá hạn 2 ngày", reminders.get(type=Notification.Type.TASK_OVERDUE).message)
+        self.assertFalse(reminders.filter(url__in=[far.get_absolute_url(), closed.get_absolute_url()]).exists())
+        # Chạy lại cùng ngày, kể cả khi đã đọc, không tạo trùng.
+        reminders.update(is_read=True)
+        self.assertEqual(send_due_reminders(), 0)
+
+    def test_first_page_of_the_day_creates_reminders(self):
+        from notifications.models import Notification
+
+        Task.objects.filter(pk=self.task.pk).update(due_date=date.today())
+        self.client.force_login(self.member)
+        self.client.get(reverse("dashboard:home"))
+        self.client.get(reverse("dashboard:home"))
+        note = Notification.objects.get(user=self.member, type=Notification.Type.TASK_DUE_SOON)
+        self.assertIn("hôm nay", note.message)

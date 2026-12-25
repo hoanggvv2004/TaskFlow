@@ -17,7 +17,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.permissions import (
+    CLOSED_TASK_MESSAGE,
     can_comment_task,
+    can_log_hours,
     can_manage_subtask,
     can_manage_project,
     can_toggle_subtask,
@@ -25,6 +27,7 @@ from core.permissions import (
     can_view_project,
     can_view_task,
     is_admin,
+    is_task_closed,
 )
 from core.models import Priority, Status
 from core.utils import safe_int
@@ -266,6 +269,8 @@ def task_detail(request, task_id):
             "subtask_form": SubtaskForm(),
             "can_manage": can_manage_project(request.user, task.project),
             "can_update": can_update_task(request.user, task),
+            "can_log_hours": can_log_hours(request.user, task),
+            "is_closed": is_task_closed(task),
             "can_manage_subtask": can_manage_subtask(request.user, task),
             "can_toggle_subtask": can_toggle_subtask(request.user, task),
             "can_comment": can_comment_task(request.user, task),
@@ -280,6 +285,9 @@ def update_actual_hours(request, task_id):
     task = get_object_or_404(Task.objects.select_related("project"), pk=task_id)
     if not can_update_task(request.user, task):
         raise PermissionDenied("Bạn không có quyền cập nhật số giờ thực tế.")
+    if is_task_closed(task):
+        messages.error(request, CLOSED_TASK_MESSAGE)
+        return redirect("tasks:detail", task_id=task.pk)
     raw = (request.POST.get("actual_hours") or "").strip().replace(",", ".")
     try:
         hours = Decimal(raw)
@@ -392,6 +400,8 @@ def ajax_comment_delete(request, comment_id):
 @transaction.atomic
 def ajax_subtask_add(request, task_id):
     task = locked_task(get_object_or_404(Task, pk=task_id))
+    if is_task_closed(task):
+        return _json_error(CLOSED_TASK_MESSAGE)
     if not can_manage_subtask(request.user, task):
         return _json_error("Chỉ quản lý dự án mới được thêm subtask.", 403)
     title = (request.POST.get("title") or "").strip()
@@ -413,6 +423,8 @@ def ajax_subtask_add(request, task_id):
 def ajax_subtask_toggle(request, item_id):
     item = get_object_or_404(SubTask.objects.select_related("task__project"), pk=item_id)
     task = locked_task(item.task)
+    if is_task_closed(task):
+        return _json_error(CLOSED_TASK_MESSAGE)
     if not can_toggle_subtask(request.user, task):
         return _json_error("Chỉ người được giao nhiệm vụ mới được đánh dấu hoàn thành việc con.", 403)
     item = get_object_or_404(SubTask.objects.select_for_update(), pk=item_id, task=task)
@@ -440,6 +452,8 @@ def ajax_subtask_toggle(request, item_id):
 def ajax_subtask_delete(request, item_id):
     item = get_object_or_404(SubTask.objects.select_related("task__project"), pk=item_id)
     task = locked_task(item.task)
+    if is_task_closed(task):
+        return _json_error(CLOSED_TASK_MESSAGE)
     if not can_manage_subtask(request.user, task):
         return _json_error("Chỉ quản lý dự án mới được xóa hạng mục subtask.", 403)
     item = get_object_or_404(SubTask.objects.select_for_update(), pk=item_id, task=task)

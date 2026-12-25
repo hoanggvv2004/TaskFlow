@@ -44,6 +44,7 @@
               {% include "tasks/subtask_item.html" with can_update=can_toggle_subtask can_manage_subtask=can_manage_subtask %}
             {% endfor %}
           </div>
+          {% if is_closed %}<div class="form-text mt-2"><i class="bi bi-lock"></i> Nhiệm vụ đã đóng nên việc con và giờ thực tế không sửa được nữa.</div>{% endif %}
           {% if can_manage_subtask %}
           <form id="subtaskForm" class="d-flex gap-2 mt-3">
             {% csrf_token %}
@@ -156,7 +157,7 @@
           <div class="kv"><span>Bắt đầu</span><strong>{{ task.start_date|date:"d/m/Y"|default:"—" }}</strong></div>
           <div class="kv"><span>Hạn</span><span class="d-flex align-items-center gap-2">{% if task.is_due_soon and not task.is_overdue %}<span class="badge-medium"><i class="bi bi-alarm"></i>Sắp đến hạn</span>{% endif %}<strong class="{% if task.is_overdue %}text-danger{% endif %}">{{ task.due_date|date:"d/m/Y"|default:"—" }}</strong></span></div>
           <div class="kv"><span>Ước tính</span><strong>{{ task.estimated_hours }}h</strong></div>
-          {% if can_update %}
+          {% if can_log_hours %}
           <form class="kv" method="post" action="{% url 'tasks:update_hours' task.id %}">
             {% csrf_token %}
             <span>Thực tế (giờ)</span>

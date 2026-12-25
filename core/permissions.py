@@ -56,6 +56,16 @@ def can_manage_project(user, project):
     return membership.role in {ProjectMember.Role.OWNER, ProjectMember.Role.MANAGER}
 
 
+def can_contribute_project(user, project):
+    """Được đóng góp nội dung (tải tài liệu...): dự án còn hoạt động và không phải Người xem."""
+    if project.is_deleted or project.archived_at:
+        return False
+    if is_admin(user):
+        return True
+    membership = get_membership(user, project)
+    return bool(membership and membership.role != ProjectMember.Role.VIEWER)
+
+
 def can_edit_project_settings(user, project):
     if project.is_deleted:
         return False
@@ -84,17 +94,31 @@ def can_manage_task(user, task):
     return can_manage_project(user, task.project)
 
 
+CLOSED_TASK_MESSAGE = "Nhiệm vụ đã đóng (đã duyệt hoặc đã từ chối). Hãy chuyển sang Cần làm lại nếu muốn sửa."
+
+
+def is_task_closed(task):
+    """Nhiệm vụ đã duyệt hoặc đã từ chối: kết quả đã chốt, không sửa việc con / giờ thực tế nữa."""
+    status = task.status
+    return bool(status and status.is_closed)
+
+
 def can_manage_subtask(user, task):
-    return can_manage_task(user, task)
+    return can_manage_task(user, task) and not is_task_closed(task)
 
 
 def can_toggle_subtask(user, task):
-    """Chỉ người được giao nhiệm vụ mới được tick hoàn thành việc con."""
-    return is_task_assignee(user, task)
+    """Chỉ người được giao nhiệm vụ mới được tick hoàn thành việc con, và chỉ khi nhiệm vụ chưa đóng."""
+    return is_task_assignee(user, task) and not is_task_closed(task)
 
 
 def can_update_task(user, task):
     return can_manage_task(user, task) or is_task_assignee(user, task)
+
+
+def can_log_hours(user, task):
+    """Cập nhật giờ thực tế: quản lý hoặc người được giao, khi nhiệm vụ chưa đóng."""
+    return can_update_task(user, task) and not is_task_closed(task)
 
 
 def is_task_assignee(user, task):

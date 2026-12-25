@@ -7,7 +7,7 @@ from django.db import transaction
 
 from activity.services import log_activity
 from core.models import Status
-from core.permissions import can_manage_project, can_view_project, is_task_assignee
+from core.permissions import can_contribute_project, can_manage_project, is_task_assignee
 from core.validators import validate_upload_file
 from notifications.models import Notification
 from notifications.services import notify, notify_users
@@ -207,6 +207,52 @@ def assign_users(task, user_ids, actor):
         )
 
 
+TASK_FIELD_LABELS = {
+    "title": "tiêu đề",
+    "description": "mô tả",
+    "priority": "mức ưu tiên",
+    "task_type": "loại công việc",
+    "start_date": "ngày bắt đầu",
+    "due_date": "hạn hoàn thành",
+    "estimated_hours": "số giờ ước tính",
+    "progress": "tiến độ",
+}
+
+
+def _format_date(value):
+    return value.strftime("%d/%m/%Y") if value else "—"
+
+
+def _snapshot(task, fields):
+    return {field: task.task_type_id if field == "task_type" else getattr(task, field) for field in fields}
+
+
+def _announce_task_changes(task, actor, changed, old_due, recipients):
+    """Ghi nhật ký và báo cho người đang được giao khi quản lý sửa thông tin nhiệm vụ."""
+    if not changed:
+        return
+    labels = ", ".join(TASK_FIELD_LABELS[field] for field in changed)
+    deadline_moved = "due_date" in changed
+    deadline_text = f" Hạn mới: {_format_date(task.due_date)} (trước đó {_format_date(old_due)})." if deadline_moved else ""
+    log_activity(
+        actor,
+        "deadline_changed" if deadline_moved else "task_updated",
+        f"{actor.get_display_name()} cập nhật {task.code}: {labels}.{deadline_text}",
+        project=task.project,
+        task=task,
+        old_value=old_due.isoformat() if deadline_moved and old_due else "",
+        new_value=task.due_date.isoformat() if deadline_moved and task.due_date else "",
+    )
+    notify_users(
+        recipients,
+        Notification.Type.DEADLINE_CHANGED if deadline_moved else Notification.Type.TASK_UPDATED,
+        "Hạn chót đã thay đổi" if deadline_moved else "Nhiệm vụ được cập nhật",
+        f"{actor.get_display_name()} đã cập nhật {labels} của {task.code}.{deadline_text}",
+        task.get_absolute_url(),
+        exclude_user=actor,
+    )
+
+
 @transaction.atomic
 def edit_task(task, actor, cleaned, assignee_ids, confirm_outside=False):
     task = locked_task(task)
@@ -214,17 +260,30 @@ def edit_task(task, actor, cleaned, assignee_ids, confirm_outside=False):
         raise PermissionDenied("Chỉ quản lý mới được sửa công việc.")
     editable = ("title", "description", "task_type", "start_date", "due_date",
                 "estimated_hours", "progress")
+    before = _snapshot(task, editable)
+    old_priority_id = task.priority_id
+    previous_assignees = set(task.assignments.values_list("user_id", flat=True))
     if "priority" in cleaned:
         task.set_priority(cleaned["priority"], actor)
-    previous_type = task.task_type_id
     for field in editable:
         setattr(task, field, cleaned[field])
-    if task.task_type_id != previous_type:
+    if task.task_type_id != before["task_type"]:
         _validate_task_details(task)
     _validate_deadline(task, confirm_outside)
     task.full_clean(exclude={"legacy_status", "legacy_priority"})
     task.save(update_fields=[*editable, "updated_at"])
+    after = _snapshot(task, editable)
+    changed = {field for field in editable if after[field] != before[field]}
+    if task.priority_id != old_priority_id:
+        changed.add("priority")
+    changed = [field for field in TASK_FIELD_LABELS if field in changed]
     assign_users(task, assignee_ids, actor)
+    # Chỉ báo người vẫn còn được giao; người mới nhận việc đã có thông báo "được giao nhiệm vụ".
+    recipients = [
+        assignment.user for assignment in task.assignments.select_related("user")
+        if assignment.user_id in previous_assignees
+    ]
+    _announce_task_changes(task, actor, changed, before["due_date"], recipients)
     return task
 
 
@@ -338,36 +397,6 @@ def auto_start_task(task, actor):
     return target
 
 
-@transaction.atomic
-def change_deadline(task, new_due, actor, confirm_outside=False):
-    task = locked_task(task)
-    if not can_manage_project(actor, task.project):
-        raise PermissionDenied("Chỉ quản lý mới được cập nhật thời hạn.")
-    if new_due and task.project.end_date and new_due > task.project.end_date and not confirm_outside:
-        raise ValidationError("Hạn task vượt quá deadline dự án.")
-    old = task.due_date.isoformat() if task.due_date else ""
-    task.due_date = new_due
-    task.save(update_fields=["due_date", "updated_at"])
-    log_activity(
-        actor,
-        "deadline_changed",
-        f"{actor.get_display_name()} thay đổi deadline {task.code}.",
-        project=task.project,
-        task=task,
-        old_value=old,
-        new_value=new_due.isoformat() if new_due else "",
-    )
-    notify_users(
-        _assignee_users(task),
-        Notification.Type.DEADLINE_CHANGED,
-        "Deadline đã thay đổi",
-        f"Deadline của {task.code} đã được cập nhật.",
-        task.get_absolute_url(),
-        exclude_user=actor,
-    )
-    return task
-
-
 def add_comment(task, user, content):
     from tasks.models import TaskComment
 
@@ -400,8 +429,10 @@ def save_document(uploaded_file, uploaded_by, project=None, task=None):
     elif project:
         project = lock_project(project.pk)
     if project:
-        if project.archived_at or not can_view_project(uploaded_by, project):
+        if project.archived_at:
             raise PermissionDenied("Dự án đang ở chế độ chỉ xem.")
+        if not can_contribute_project(uploaded_by, project):
+            raise PermissionDenied("Người xem không được tải tài liệu lên dự án.")
     try:
         validate_upload_file(uploaded_file)
     except ValidationError:

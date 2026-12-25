@@ -100,6 +100,7 @@ def activity_icon(action):
         "task_created": "bi-plus-square",
         "task_assigned": "bi-person-check",
         "task_unassigned": "bi-person-dash",
+        "task_updated": "bi-pencil-square",
         "task_status_changed": "bi-arrow-repeat",
         "deadline_changed": "bi-calendar-event",
         "task_commented": "bi-chat-dots",

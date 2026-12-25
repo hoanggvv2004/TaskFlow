@@ -13,6 +13,7 @@ from accounts.models import Department
 from activity.models import ActivityLog
 from activity.services import log_activity
 from core.permissions import (
+    can_contribute_project,
     can_create_project,
     can_edit_project_settings,
     can_manage_project,
@@ -343,9 +344,12 @@ def project_documents(request, project_id):
         documents = documents.filter(Q(name__icontains=query) | Q(original_name__icontains=query))
     if file_type:
         documents = documents.filter(file_type=file_type)
+    can_upload = can_contribute_project(request.user, project)
     if request.method == "POST":
         if project.archived_at:
             raise PermissionDenied("Dự án lưu trữ chỉ cho phép xem tài liệu.")
+        if not can_upload:
+            raise PermissionDenied("Người xem không được tải tài liệu lên dự án.")
         uploaded = request.FILES.get("file")
         if not uploaded:
             messages.error(request, "Hãy chọn tệp để tải lên.")
@@ -361,7 +365,7 @@ def project_documents(request, project_id):
                 logger.exception("File error while uploading project document")
                 messages.error(request, "Có lỗi khi lưu tệp. Vui lòng thử lại.")
     context = _detail_context(request, project, "documents")
-    context.update({"documents": documents, "query": query, "file_type": file_type})
+    context.update({"documents": documents, "query": query, "file_type": file_type, "can_upload": can_upload})
     return render(request, "projects/detail_documents.html", context)
 
 

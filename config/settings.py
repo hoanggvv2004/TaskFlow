@@ -56,6 +56,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.SoftDeleteUserMiddleware",
+    "core.middleware.DueReminderMiddleware",
     "core.middleware.RequestLoggingMiddleware",
 ]
 
